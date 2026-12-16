@@ -1,0 +1,8 @@
+[
+    {
+        "name": "Qwen2.5-1.5B-Instruct Q4_K_M OCR",
+        "endpoint": "http://127.0.0.1:17834/v1",
+        "model": "qwen",
+        "text_only": true
+    }
+]

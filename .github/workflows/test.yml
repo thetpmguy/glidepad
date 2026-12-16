@@ -11,6 +11,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk
-      - run: python -m pip install ".[mcp]"
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk ffmpeg
+      - run: python -m pip install ".[mcp]" "webrtcvad-wheels>=2.0.14,<3"
       - run: GLIDEPAD_ISOLATED=1 xvfb-run -a python -m unittest discover -s tests

@@ -58,6 +58,8 @@ Review each step carefully. The screen comparison can miss small changes and can
 
 [Run the benchmark](benchmarks/README.md) with a model endpoint or your own harness. It checks actual saved state across four tasks on two layouts. It counts false completion claims, unsafe actions and wrong changes.
 
+In a [real local model run](benchmarks/local-model.md), Qwen2.5-1.5B-Instruct Q4_K_M with OCR completed **1/8**. Five trials hit the action limit. Choose a model carefully and review every step.
+
 The task-specific OCR control completed 8/8 simulated tasks. The control that always claimed success scored 0/8. [Replaying the same 28 scripted actions](comparison/README.md) through Glidepad and skydive-linux gave both command decoders 8/8. That comparison isolates command handling. It does not measure model quality or live desktop performance.
 
 ## Development

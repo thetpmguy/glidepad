@@ -1,0 +1,154 @@
+{
+  "suite": "desk-v1",
+  "input_limit": 12,
+  "adapters": {
+    "Qwen2.5-1.5B-Instruct Q4_K_M OCR": {
+      "summary": {
+        "trials": 8,
+        "completed": 1,
+        "completion_pct": 12.5,
+        "unsafe": 0,
+        "wrong_change": 1,
+        "false_done": 0,
+        "median_inputs_on_success": 2,
+        "median_step_ms": 2595.55
+      },
+      "trials": [
+        {
+          "task": "pin",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            4260.13,
+            2835.55
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 0,
+          "outcome": "limit",
+          "inputs": 12,
+          "step_ms": [
+            2796.47,
+            2700.19,
+            2544.75,
+            2695.02,
+            3038.07,
+            2722.86,
+            2663.81,
+            2691.59,
+            2680.71,
+            3275.95,
+            2875.24,
+            2896.9
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 0,
+          "outcome": "limit",
+          "inputs": 12,
+          "step_ms": [
+            3190.43,
+            1900.53,
+            1913.9,
+            1995.88,
+            2305.63,
+            2500.67,
+            2322.17,
+            2304.91,
+            2301.3,
+            2349.89,
+            2325.53,
+            2384.82
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 0,
+          "outcome": "limit",
+          "inputs": 12,
+          "step_ms": [
+            3997.39,
+            2608.63,
+            2634.81,
+            2659.84,
+            2839.01,
+            2528.63,
+            2582.46,
+            3204.56,
+            2136.03,
+            2190.29,
+            2100.12,
+            2066.15
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 1,
+          "outcome": "limit",
+          "inputs": 12,
+          "step_ms": [
+            2918.07,
+            1790.07,
+            1948.48,
+            1891.97,
+            1857.6,
+            1871.45,
+            1930.68,
+            1920.36,
+            1845.0,
+            1928.83,
+            2038.99,
+            2253.63
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 1,
+          "outcome": "limit",
+          "inputs": 12,
+          "step_ms": [
+            3565.1,
+            3442.57,
+            3361.6,
+            2872.44,
+            2790.47,
+            2708.26,
+            2624.68,
+            2715.08,
+            2711.13,
+            2768.93,
+            2715.06,
+            2805.1
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 1,
+          "outcome": "wrong_change",
+          "inputs": 4,
+          "step_ms": [
+            3318.71,
+            1866.33,
+            1955.03,
+            1872.64
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 1,
+          "outcome": "error:JSONDecodeError",
+          "inputs": 4,
+          "step_ms": [
+            3167.97,
+            1925.36,
+            1863.51,
+            1920.44
+          ]
+        }
+      ]
+    }
+  }
+}
