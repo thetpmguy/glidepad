@@ -25,16 +25,23 @@ These are development builds. The macOS bundle has an ad hoc signature and
 is not notarized. Windows installers are unsigned. Your operating system may
 block them. Use the source launcher if you cannot use these installers. Desktop
 control needs Accessibility and Screen Recording permission on macOS. Only
-grant microphone access if you want dictation or voice interruption.
+grant microphone access if you want dictation or voice interruption. For the
+optional global shortcut, macOS may also ask for **System Settings → Privacy
+& Security → Input Monitoring**. Enable it for the copy of Glidepad in
+Applications, then quit and reopen Glidepad.
 
 ## Build in GitHub Actions
 
 Open **Actions → Build desktop installers → Run workflow** or push a version
-tag matching `pyproject.toml`, such as `v0.2.0`. Each OS builds on a matching
+tag matching `pyproject.toml`, such as `v0.3.0`. Each OS builds on a matching
 runner. The workflow extracts, mounts or installs the artifact and runs
-`--self-test` and the graphical `--test-practice` against that copy before uploading. Download the platform archive
+`--self-test` and the graphical `--test-practice` against that copy before uploading. The GUI check includes a simulated voice command and a correction with the microphone, provider and desktop replaced by test doubles. Download the platform archive
 from the completed run's **Artifacts** section. By default it does not create
 a public release. Maintainers can select the prerelease option on main to publish after every platform passes.
+Choose a new version in `pyproject.toml` before publishing an update to an
+existing release. The Mac self-test imports the shortcut backend without
+listening for keystrokes. Test the shortcut from another app on a Mac with
+permission granted before relying on it.
 
 On Linux run `sha256sum -c Glidepad-*.sha256` in the extracted directory.
 On macOS use `shasum -a 256 -c Glidepad-*.sha256`. On Windows compare

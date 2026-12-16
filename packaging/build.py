@@ -170,7 +170,7 @@ def macos():
     attrs.update(
         CFBundleShortVersionString=VERSION,
         CFBundleVersion=VERSION,
-        NSMicrophoneUsageDescription="Glidepad uses the microphone for local dictation and optional voice interruption.",
+        NSMicrophoneUsageDescription="Glidepad uses the microphone for dictation, live commands and voice interruption on this Mac.",
         NSHighResolutionCapable=True,
     )
     plist.write_bytes(plistlib.dumps(attrs))

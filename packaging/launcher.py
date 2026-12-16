@@ -16,4 +16,12 @@ if __name__ == "__main__":
 
     from glidepad.__main__ import main
 
+    if sys.platform == "darwin" and sys.argv[1:] == ["--self-test"]:
+        # Load the frozen Quartz backend without creating a system event tap.
+        from pynput.keyboard import GlobalHotKeys, Listener
+        from Quartz import CGEventTapCreate
+
+        if not all(map(callable, (GlobalHotKeys, Listener, CGEventTapCreate))):
+            raise RuntimeError("The macOS global shortcut backend is unavailable")
+
     sys.exit(main())

@@ -1,16 +1,16 @@
-import os
 import importlib.util
-import subprocess
-from tkinter import messagebox
+import os
 import queue
+import subprocess
 import sys
 import threading
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from PIL import Image, ImageDraw, ImageFont
 
 from .core import Desktop, Planner, png, preview
+from .live import CHORD, LiveVoice, scroll_request
 from .voice import VoiceStop
 
 INK = "#12293a"
@@ -96,6 +96,7 @@ class App:
         self.listener = None
         self.voice_stop = tk.BooleanVar(r, False)
         self.voice_model = None
+        self.model_lock = threading.Lock()
         self.planner = None
         self.live = False
         self.desktop = None
@@ -156,6 +157,7 @@ class App:
             command=self.on_toggle,
         )
         self.toggle.pack(side="left")
+        self.talk = LiveVoice(self, options)
         self.indicator = tk.Label(
             options, text="Microphone off", bg=BG, fg="#516673", font=("Arial", 10)
         )
@@ -175,12 +177,20 @@ class App:
         )
         self.note.pack(side="left")
         r.bind("<Escape>", lambda e: self.reset())
+        self.poll_id = None
+        r.bind("<Destroy>", self._destroyed, add="+")
         r.protocol("WM_DELETE_WINDOW", self.close)
         self.reset()
         self.poll()
 
+    def _destroyed(self, event):
+        if event.widget is self.r and self.poll_id is not None:
+            self.r.after_cancel(self.poll_id)
+            self.poll_id = None
+
     def close(self):
         self.reset()
+        self.talk.disable()
         self.r.destroy()
 
     def on_toggle(self):
@@ -189,7 +199,11 @@ class App:
         self.update_indicator()
 
     def update_indicator(self):
-        if self.listener:
+        if self.talk.mic:
+            label = "Mic on · Speak to redirect or say stop"
+        elif self.talk.enabled.get():
+            label = f"Mic off · {CHORD} to talk"
+        elif self.listener:
             label = "Listening locally. Speak to stop."
         elif self.stream:
             label = "Recording your request"
@@ -198,13 +212,19 @@ class App:
         else:
             label = "Microphone off"
         self.indicator.config(
-            text=label, fg=MINT if self.listener or self.stream else "#516673"
+            text=label,
+            fg=MINT if self.listener or self.stream or self.talk.mic else "#516673",
         )
 
     def interrupted(self):
-        return self.listener is not None and self.listener.interrupted()
+        return self.talk.interrupted() or (
+            self.listener is not None and self.listener.interrupted()
+        )
 
     def stop_if_interrupted(self):
+        if self.talk.mic:
+            # LiveVoice.poll owns a replacement utterance, including its audio.
+            return self.talk.interrupted()
         if self.interrupted():
             self.reset(self.listener.message)
             return True
@@ -218,12 +238,13 @@ class App:
         self.canvas.create_image(300, 140, image=self.photo)
 
     def lock(self, on):
-        for w in (self.task, self.mic, self.settings, self.toggle):
+        for w in (self.task, self.mic, self.settings, self.toggle, self.talk.toggle):
             w.config(state="disabled" if on else "normal")
 
     def reset(self, msg=None):
         self.stop.config(state="normal")
         self.ticket += 1
+        self.talk.end()
         self.r.deiconify()
         if self.listener is not None:
             listener, self.listener = self.listener, None
@@ -232,7 +253,7 @@ class App:
             self.stream.close()
             self.stream = None
         self.chunks = []
-        self.mic.config(text="Speak")
+        self.mic.config(text="Talk" if self.talk.enabled.get() else "Speak")
         self.update_indicator()
         self.action = None
         self.history = []
@@ -355,6 +376,12 @@ class App:
 
     def connected(self, name):
         self.live = bool(name)
+        if self.talk.enabled.get():
+            self.talk.disable()
+        if self.live:
+            self.talk.toggle.pack(side="left", padx=8)
+        else:
+            self.talk.toggle.pack_forget()
         self.settings.config(text="Settings" if name else "Connect model")
         self.mode.config(text="  DESKTOP  " if name else "  PRACTICE  ")
         self.note.config(text=name[:28] if name else "No screen or model access")
@@ -376,16 +403,19 @@ class App:
         threading.Thread(target=run, daemon=True).start()
 
     def poll(self):
+        self.talk.poll()
         self.stop_if_interrupted()
         while not self.events.empty():
             t, fn, result = self.events.get()
-            if self.ticket != t:
+            if self.ticket != t or self.talk.interrupted():
                 continue
             if isinstance(result, Exception):
                 self.reset(str(result)[:220])
             else:
                 fn(result)
-        self.r.after(50, self.poll)
+        if self.poll_id is not None:
+            self.r.after_cancel(self.poll_id)
+        self.poll_id = self.r.after(40, self.poll)
 
     def ensure_voice(self):
         if (
@@ -429,13 +459,54 @@ class App:
             self.work(
                 install,
                 lambda _: self.reset(
-                    "Voice installed. Select Speak or enable voice stop."
+                    "Voice installed. Select Live voice, Speak or Stop when I speak."
                 ),
             )
             return False
         return True
 
+    def load_whisper(self):
+        if self.voice_model is None:
+            _, _, Model = audio()
+            self.voice_model = Model("base", device="cpu", compute_type="int8")
+
+    def prepare_voice(self):
+        with self.model_lock:
+            self.load_whisper()
+
+    def transcribe(self, samples, *, live=False, cancelled=lambda: False):
+        # Only one loading/decoding job at a time, including after a correction.
+        with self.model_lock:
+            if cancelled():
+                return ""
+            self.load_whisper()
+            if cancelled():
+                return ""
+            segments, _ = self.voice_model.transcribe(
+                samples,
+                vad_filter=not live,
+                beam_size=1 if live else 5,
+                **(
+                    {
+                        "temperature": 0.0,
+                        "without_timestamps": True,
+                        "condition_on_previous_text": False,
+                    }
+                    if live
+                    else {}
+                ),
+            )
+            return "".join(s.text for s in segments).strip()
+
+    def transcribe_live(self, pcm, cancelled):
+        _, np, _ = audio()
+        samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+        return self.transcribe(samples, live=True, cancelled=cancelled)
+
     def record(self):
+        if self.talk.enabled.get():
+            self.talk.start()
+            return
         if not self.live:
             self.status.config(
                 text="Connect a model to dictate your own task. Practice uses the example below."
@@ -455,6 +526,7 @@ class App:
                 self.stream.start()
                 self.update_indicator()
                 self.toggle.config(state="disabled")
+                self.talk.toggle.config(state="disabled")
                 self.chunks = chunks
                 self.mic.config(text="Finish")
                 self.go.config(state="disabled")
@@ -479,13 +551,8 @@ class App:
             chunks, self.chunks = self.chunks, []
 
             def transcribe():
-                _, np, Model = audio()
-                if self.voice_model is None:
-                    self.voice_model = Model("base", device="cpu", compute_type="int8")
-                segments, _ = self.voice_model.transcribe(
-                    np.concatenate(chunks).flatten(), vad_filter=True
-                )
-                return "".join(s.text for s in segments).strip()
+                _, np, _ = audio()
+                return self.transcribe(np.concatenate(chunks).flatten())
 
             def fill(s):
                 self.reset(
@@ -509,7 +576,7 @@ class App:
                 text="Practice runs the example only. Connect a model for your own task."
             )
             return
-        if self.voice_stop.get() and self.listener is None:
+        if not self.talk.mic and self.voice_stop.get() and self.listener is None:
             try:
                 self.listener = VoiceStop.start()
                 self.update_indicator()
@@ -534,15 +601,37 @@ class App:
         self.action = None
         ticket = self.ticket
         self.r.withdraw()
+        mic, epoch = self.talk.mic, self.talk.epoch
+        direct = scroll_request(task) if mic and not a and not self.history else None
+        if mic:
+            try:
+                self.talk.prepare()
+            except ValueError as exc:
+                self.reset(str(exc))
+                return
+
+        def cancelled():
+            if self.interrupted():
+                return True
+            if mic:
+                self.talk.check_focus()
+            return False
 
         def observe():
             if ticket != self.ticket or self.stop_if_interrupted():
                 return
             try:
+                if cancelled():
+                    return
                 if self.desktop is None:
                     self.desktop = Desktop()
-                if a:
-                    self.desktop.commit(self.im, a, self.interrupted)
+                if direct:
+                    im = self.desktop.capture()
+                    self.desktop.commit(im, direct, cancelled)
+                    if not self.interrupted():
+                        self.reset("Scrolled. Press the shortcut for another task.")
+                elif a:
+                    self.desktop.commit(self.im, a, cancelled)
                     self.history.append(a)
                     if len(self.history) >= 12:
                         self.reset("Stopped at the 12-action limit.")
@@ -551,35 +640,51 @@ class App:
                 else:
                     observe_next()
             except Exception as e:
-                self.reset(str(e))
+                if not self.stop_if_interrupted():
+                    self.reset(str(e))
 
         def observe_next():
             if ticket != self.ticket or self.stop_if_interrupted():
                 return
             try:
+                if cancelled():
+                    return
                 im = self.desktop.capture()
+                if cancelled():
+                    return
             except Exception as e:
-                self.reset(str(e))
+                if not self.stop_if_interrupted():
+                    self.reset(str(e))
                 return
-            if self.stop_if_interrupted():
-                return
-            self.r.deiconify()
-            self.show(im)
-            self.status.config(text="Finding the next step...")
+            if mic:
+                self.talk.hint("Finding the next step… Speak to redirect")
+            else:
+                self.r.deiconify()
+                self.show(im)
+                self.status.config(text="Finding the next step...")
             planner = self.planner
             history = list(self.history)
             watcher = self.listener
 
             def plan():
-                if watcher is not None and watcher.stopped.is_set():
+                if (watcher is not None and watcher.stopped.is_set()) or (
+                    mic and (mic.interrupted(epoch) or self.talk.cancelled.is_set())
+                ):
                     raise InterruptedError("Stopped")
                 return im, planner.step(task, im, history)
 
             self.work(plan, self.review)
 
-        self.r.after(1100 if a else 3000, observe)
+        delay = (500 if a else 200) if mic else (1100 if a else 3000)
+        self.r.after(delay, observe)
 
     def review(self, result):
+        if self.stop_if_interrupted():
+            return
+        if self.talk.mic:
+            self.talk.hide()
+            self.r.deiconify()
+            self.r.lift()
         self.im, a = result
         if a["op"] in ("done", "ask"):
             self.reset(
@@ -610,6 +715,7 @@ def describe(a):
 def self_test():
     """Headless installer check. Never open a microphone or contact a provider."""
     import webrtcvad
+
     from .voice import SAMPLES
 
     sd, np, model = audio()
@@ -638,6 +744,9 @@ def main():
             if app.desktop is not None or "complete" not in app.status["text"]:
                 raise RuntimeError("Practice task failed")
             print("Practice task passed")
+            from .smoke import check_live_voice
+
+            check_live_voice(app, sample(0))
         finally:
             root.destroy()
         return

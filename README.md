@@ -1,6 +1,6 @@
 # Glidepad
 
-A desktop assistant you can steer one click at a time. Type a task or dictate it, check the suggested action, then approve or stop. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
+A desktop assistant you can steer by voice. Press **Ctrl+Shift+Space**, say what you want, and pause. Speak again to change the task or say “stop”. You can also type or review a dictated draft. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
 
 [Download installers](https://github.com/thetpmguy/glidepad/releases) · [Build from source](#run-from-source) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
 
@@ -41,6 +41,20 @@ Choose **Use desktop**. Open a disposable test document, type “Click the File 
 
 Use one monitor. macOS needs Screen Recording and Accessibility permissions. Windows and macOS are experimental. Linux desktop control requires X11. Screen scaling, animated windows, focus changes and keyboard layouts can affect input.
 
+### Live voice
+
+1. Choose **Connect model**, select the model and sharing mode, then **Use desktop**. Enable **Live voice**. The first setup downloads Whisper base with the microphone off. If you started from source, accept the optional voice packages and enable Live voice again once installed.
+2. On a Mac, open **System Settings → Privacy & Security**. Allow Microphone, Accessibility, Screen Recording and, if requested, Input Monitoring for Glidepad. For a source launch, check the permissions for your terminal. Reopen the app after permission changes.
+3. Focus a disposable document or a long page. Press and release **Control + Shift + Space** together. Use the Control key on Mac. When “Listening” appears, say “Scroll down” and pause. You can also choose **Talk** and focus the target app.
+4. Try “Click File” in a text editor. Glidepad starts planning when you pause for about 0.7 seconds. Check the preview, then choose **Approve once**. To change the task instead, say a complete replacement like “Click Edit”. New speech interrupts the pending step before transcription finishes.
+5. Say “stop”, press **Escape**, repeat the shortcut, or select **Stop** to end the session. Press the shortcut again to start another. Uncheck **Live voice** to turn off the global shortcut and return to draft dictation.
+
+An explicit standalone “scroll up” or “scroll down” runs locally under the pointer. The app checks the screen and sends one scroll without model access or a confirmation click. **Clicks, typing, key presses and all model suggestions require on-screen approval.** Voice cannot approve a step. Mac sessions also check the foreground app before sharing the screen or sending input.
+
+Whisper transcribes on your device. Glidepad keeps audio in memory and sends the transcript and your selected screen context to the configured model for planning. A correction is a new task with a fresh screen and no previous action history. Background speech can interrupt a task or start a replacement. Keep private windows closed and avoid sensitive requests. The shortcut also reaches the focused app.
+
+The microphone runs only during a session, including while a proposal awaits review. Listening ends after 12 seconds without an initial command, a 30-second utterance, two minutes in total, a microphone failure, or the end of a task. Stop cannot undo inputs or recall a request already sent to a provider.
+
 ### Stop when you speak
 
 Check **Stop when I speak** before starting. Try it with the practice checklist first. When the red target appears, say “stop” or any short phrase. The pending step disappears. You can edit your request and start again.
@@ -58,9 +72,9 @@ Select **Speak** in desktop mode and accept the optional download when using the
 
 ## Trust and limitations
 
-Start authorizes the data sharing described above until the run ends. Command adapters receive your screenshot, task and previous actions. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
+Choosing Start or starting a Live voice session authorizes the data sharing described above until the run ends. Command adapters receive your screenshot, task and previous actions. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
 
-Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Voice stop is off by default. Every input requires review.
+Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Live voice and voice stop are off by default. Only explicit local scroll commands in Live voice skip review.
 
 ## How well does it work?
 
