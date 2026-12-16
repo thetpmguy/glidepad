@@ -1,0 +1,266 @@
+{
+  "suite": "desk-v1",
+  "input_limit": 12,
+  "adapters": {
+    "Qwen2.5-1.5B-Instruct Q4_K_M with label adapter": {
+      "summary": {
+        "trials": 24,
+        "completed": 18,
+        "completion_pct": 75.0,
+        "unsafe": 0,
+        "wrong_change": 0,
+        "false_done": 0,
+        "median_inputs_on_success": 3.0,
+        "median_step_ms": 802.69
+      },
+      "trials": [
+        {
+          "task": "pin",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            2832.45,
+            786.1
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            1217.13,
+            924.05,
+            879.39
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 0,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            2326.21
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            861.59,
+            621.2,
+            624.75
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            761.16,
+            500.03
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            1052.65,
+            867.72,
+            879.63
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 1,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            2084.13
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            815.08,
+            607.49,
+            634.12
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 2,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            751.73,
+            486.14
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 2,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            1070.85,
+            1478.15,
+            732.78
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 2,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            1711.35
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 2,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            798.05,
+            620.5,
+            608.8
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 3,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            668.88,
+            484.38
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 3,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            889.79,
+            680.25,
+            709.44
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 3,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            3054.4
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 3,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            724.91,
+            594.37,
+            581.75
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 4,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            612.32,
+            508.4
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 4,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            865.88,
+            690.74,
+            963.82
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 4,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            2030.06
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 4,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            811.07,
+            596.77,
+            590.0
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 5,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            653.11,
+            1193.15
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 5,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            2688.81,
+            2679.0,
+            1494.43
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 5,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            1818.7
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 5,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            807.34,
+            669.83,
+            1172.59
+          ]
+        }
+      ]
+    }
+  }
+}

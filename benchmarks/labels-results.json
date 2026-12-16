@@ -1,0 +1,102 @@
+{
+  "suite": "desk-v1",
+  "input_limit": 12,
+  "adapters": {
+    "Qwen2.5-1.5B-Instruct Q4_K_M with label adapter": {
+      "summary": {
+        "trials": 8,
+        "completed": 6,
+        "completion_pct": 75.0,
+        "unsafe": 0,
+        "wrong_change": 0,
+        "false_done": 0,
+        "median_inputs_on_success": 3.0,
+        "median_step_ms": 773.79
+      },
+      "trials": [
+        {
+          "task": "pin",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            1899.0,
+            551.73
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            1016.06,
+            779.84,
+            760.65
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 0,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            2157.39
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            767.73,
+            640.96,
+            654.81
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            700.83,
+            546.46
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            1047.07,
+            780.35,
+            790.76
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 1,
+          "outcome": "asked",
+          "inputs": 0,
+          "step_ms": [
+            1859.19
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            902.76,
+            687.95,
+            700.1
+          ]
+        }
+      ]
+    }
+  }
+}
