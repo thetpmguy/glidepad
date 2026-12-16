@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glidepad"
+version = "0.1.0"
+description = "A human-reviewed voice and screen assistant"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+dependencies = ["Pillow>=10.1", "pynput>=1.8,<2"]
+
+[project.optional-dependencies]
+voice = ["sounddevice>=0.5", "faster-whisper>=1.1", "numpy>=1.26"]
+mcp = ["mcp>=1.12,<2"]
+
+[project.scripts]
+glidepad = "glidepad.__main__:main"
+glidepad-mcp = "glidepad.bridge:main"
+
+[tool.setuptools]
+packages = ["glidepad"]
