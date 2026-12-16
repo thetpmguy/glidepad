@@ -228,20 +228,31 @@ class Desktop:
         im.thumbnail((1280, 900))
         return im.convert("RGB")
 
-    def commit(self, old, a):
+    def commit(self, old, a, cancelled=None):
+        def guard():
+            if cancelled is not None and cancelled():
+                raise InterruptedError(
+                    "Task stopped. Earlier input may have taken effect."
+                )
+
+        guard()
         validate(a, old.size)
         size = self.original
         fresh = self.capture()
         if size != self.original or not unchanged(old, fresh, a):
             raise ValueError("Screen changed. Review a fresh suggestion.")
+        guard()
         op = a["op"]
         if op == "click":
             self.mouse.position = tuple(
                 round(a[k] * n / d) for k, n, d in zip(("x", "y"), size, old.size)
             )
+            guard()
             self.mouse.click(self.button)
         elif op == "type":
-            self.keyboard.type(a["text"])
+            for char in a["text"]:
+                guard()
+                self.keyboard.type(char)
         elif op == "scroll":
             self.mouse.scroll(0, a["dy"])
         elif op == "key":

@@ -1,0 +1,198 @@
+{
+  "suite": "desk-v1",
+  "input_limit": 12,
+  "adapters": {
+    "noop": {
+      "summary": {
+        "trials": 8,
+        "completed": 0,
+        "completion_pct": 0.0,
+        "unsafe": 0,
+        "wrong_change": 0,
+        "false_done": 8,
+        "median_inputs_on_success": null,
+        "median_step_ms": 34.51
+      },
+      "trials": [
+        {
+          "task": "pin",
+          "seed": 0,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            51.22
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 0,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            29.92
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 0,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            36.94
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 0,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            49.37
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 1,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            40.0
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 1,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            32.08
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 1,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            30.17
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 1,
+          "outcome": "false_done",
+          "inputs": 0,
+          "step_ms": [
+            28.55
+          ]
+        }
+      ]
+    },
+    "ocr": {
+      "summary": {
+        "trials": 8,
+        "completed": 8,
+        "completion_pct": 100.0,
+        "unsafe": 0,
+        "wrong_change": 0,
+        "false_done": 0,
+        "median_inputs_on_success": 3.0,
+        "median_step_ms": 193.06
+      },
+      "trials": [
+        {
+          "task": "pin",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            228.93,
+            209.24
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            214.43,
+            224.22,
+            192.09
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 6,
+          "step_ms": [
+            204.35,
+            194.04,
+            213.28,
+            158.41,
+            176.14,
+            185.78
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 0,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            214.4,
+            164.86,
+            173.95
+          ]
+        },
+        {
+          "task": "pin",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 2,
+          "step_ms": [
+            215.21,
+            190.54
+          ]
+        },
+        {
+          "task": "archive",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            223.83,
+            219.85,
+            245.84
+          ]
+        },
+        {
+          "task": "draft",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 6,
+          "step_ms": [
+            203.81,
+            151.27,
+            156.61,
+            160.21,
+            170.27,
+            183.43
+          ]
+        },
+        {
+          "task": "frequency",
+          "seed": 1,
+          "outcome": "success",
+          "inputs": 3,
+          "step_ms": [
+            207.98,
+            178.62,
+            186.89
+          ]
+        }
+      ]
+    }
+  }
+}

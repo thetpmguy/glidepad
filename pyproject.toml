@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glidepad"
-version = "0.1.0"
+version = "0.2.0"
 description = "A human-reviewed voice and screen assistant"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
 dependencies = ["Pillow>=10.1", "pynput>=1.8,<2"]
 
 [project.optional-dependencies]
-voice = ["sounddevice>=0.5", "faster-whisper>=1.1", "numpy>=1.26"]
+voice = ["sounddevice>=0.5", "faster-whisper>=1.1", "numpy>=1.26", "webrtcvad-wheels>=2.0.14,<3"]
 mcp = ["mcp>=1.12,<2"]
 
 [project.scripts]

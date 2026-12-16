@@ -1,0 +1,163 @@
+{
+  "scope": "Action replay with the same scripted OCR decisions, no live agent",
+  "skydive-linux": "77289c7704402a43969a4729503c250cef0c689d",
+  "python": "3.12.14",
+  "pillow": "13.0.0",
+  "ocr": "tesseract 5.5.0",
+  "summary": {
+    "glidepad": {
+      "completed": 8,
+      "trials": 8,
+      "expected": 28,
+      "matched": 28,
+      "lines": 28,
+      "bytes": 847
+    },
+    "skydive-linux": {
+      "completed": 8,
+      "trials": 8,
+      "expected": 28,
+      "matched": 28,
+      "lines": 50,
+      "bytes": 521
+    }
+  },
+  "trials": [
+    {
+      "task": "pin",
+      "seed": 0,
+      "actions": 2,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 2,
+        "lines": 2,
+        "bytes": 62
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 2,
+        "lines": 4,
+        "bytes": 38
+      }
+    },
+    {
+      "task": "archive",
+      "seed": 0,
+      "actions": 3,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 3,
+        "bytes": 86
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 5,
+        "bytes": 47
+      }
+    },
+    {
+      "task": "draft",
+      "seed": 0,
+      "actions": 6,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 6,
+        "lines": 6,
+        "bytes": 185
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 6,
+        "lines": 10,
+        "bytes": 121
+      }
+    },
+    {
+      "task": "frequency",
+      "seed": 0,
+      "actions": 3,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 3,
+        "bytes": 91
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 6,
+        "bytes": 55
+      }
+    },
+    {
+      "task": "pin",
+      "seed": 1,
+      "actions": 2,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 2,
+        "lines": 2,
+        "bytes": 62
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 2,
+        "lines": 4,
+        "bytes": 38
+      }
+    },
+    {
+      "task": "archive",
+      "seed": 1,
+      "actions": 3,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 3,
+        "bytes": 85
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 5,
+        "bytes": 46
+      }
+    },
+    {
+      "task": "draft",
+      "seed": 1,
+      "actions": 6,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 6,
+        "lines": 6,
+        "bytes": 185
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 6,
+        "lines": 10,
+        "bytes": 121
+      }
+    },
+    {
+      "task": "frequency",
+      "seed": 1,
+      "actions": 3,
+      "glidepad": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 3,
+        "bytes": 91
+      },
+      "skydive-linux": {
+        "outcome": "success",
+        "matched": 3,
+        "lines": 6,
+        "bytes": 55
+      }
+    }
+  ]
+}
