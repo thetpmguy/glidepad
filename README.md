@@ -27,7 +27,15 @@ Choose **Try example**, then **Approve once** for each of the two checkboxes. Pr
 
 ## Use your own screen
 
-Choose **Connect model**. For Ollama, install [Ollama](https://ollama.com/) and run `ollama pull gemma3:4b` first. For OpenAI or OpenRouter enter your API key. **Custom** accepts a Chat Completions base URL including its API version and a model name. The model must follow the JSON action instructions. Select text-only mode if you have Tesseract on PATH and want to send locally extracted words and coordinates instead of pixels. OCR misses icons and can still reveal sensitive text.
+Choose **Connect model**. For Ollama, install [Ollama](https://ollama.com/) and run `ollama pull gemma3:4b` first. For OpenAI or OpenRouter enter your API key. **Custom** accepts a Chat Completions base URL including its API version and a model name. The model must follow the JSON action instructions. Under **What the model sees**, choose how to share information.
+
+| Mode | Shared with the model | Best for |
+| --- | --- | --- |
+| Screen image | Task, screen image and prior steps | Visual controls and icons |
+| Screen text | Task, OCR words, coordinates and prior steps | Text-only models |
+| Task only | Your instruction and a fixed prompt | Explicit commands such as “Open Budget and click Print” |
+
+The last two modes require [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) on PATH. OCR can miss icons or expose private text in screen text mode. **Task only** uses OCR locally to match unique, single-word labels. It asks for help when a label is missing or ambiguous. It cannot verify the outcome or see which field has focus. Review each action. The **llama.cpp (local)** preset selects this mode. [Local model setup](benchmarks/local-model.md).
 
 Choose **Use desktop**. Open a disposable test document, type “Click the File menu”, then **Start**. Focus the target window within three seconds. Each approved action sends one input, waits briefly and checks the screen again. Stop or Escape in the Glidepad window cancels further suggestions. Each run ends after at most 12 inputs. Model completion messages are self-reported. If it asks a question, edit your instruction and start again.
 
@@ -50,7 +58,7 @@ Select **Speak** in desktop mode and accept the optional download when using the
 
 ## Trust and limitations
 
-Start authorizes sharing each observation, task and previous actions with your selected provider until the run ends. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
+Start authorizes the data sharing described above until the run ends. Command adapters receive your screenshot, task and previous actions. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
 
 Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Voice stop is off by default. Every input requires review.
 
@@ -58,7 +66,7 @@ Review each step carefully. The screen comparison can miss small changes and can
 
 [Run the benchmark](benchmarks/README.md) with a model endpoint or your own harness. It checks actual saved state across four tasks on two layouts. It counts false completion claims, unsafe actions and wrong changes.
 
-In a [real local model run](benchmarks/local-model.md), Qwen2.5-1.5B-Instruct Q4_K_M with OCR completed **1/8**. Five trials hit the action limit. Choose a model carefully and review every step.
+In a [local Qwen2.5-1.5B-Instruct Q4_K_M test](benchmarks/local-model.md), **Task only completed 6/8** simulated tasks. Screen text completed 1/8. We developed the label approach after viewing the first results, so this is an exploratory comparison on a narrow task set. Both draft tasks needed help in label mode.
 
 The task-specific OCR control completed 8/8 simulated tasks. The control that always claimed success scored 0/8. [Replaying the same 28 scripted actions](comparison/README.md) through Glidepad and skydive-linux gave both command decoders 8/8. That comparison isolates command handling. It does not measure model quality or live desktop performance.
 

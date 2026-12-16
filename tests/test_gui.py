@@ -64,3 +64,26 @@ class UI(unittest.TestCase):
         time.sleep(0.1)
         self.root.update()
         self.assertEqual(calls, [1])
+
+    def test_local_model_preset(self):
+        from tkinter import ttk
+
+        self.app.settings.invoke()
+        self.root.update()
+        window = next(
+            w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel)
+        )
+        provider, mode = [
+            w for w in window.winfo_children() if isinstance(w, ttk.Combobox)
+        ]
+        provider.set("llama.cpp (local)")
+        provider.event_generate("<<ComboboxSelected>>")
+        self.root.update()
+        self.assertEqual(mode.current(), 2)
+        next(
+            w
+            for w in window.winfo_children()
+            if isinstance(w, tk.Button) and w["text"] == "Use desktop"
+        ).invoke()
+        self.assertTrue(self.app.planner.labels)
+        self.assertEqual(self.app.planner.endpoint, "http://127.0.0.1:17834/v1")

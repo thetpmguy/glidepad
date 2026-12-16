@@ -21,6 +21,7 @@ PROVIDERS = {
     "Ollama (local)": ("http://localhost:11434/v1", "gemma3:4b"),
     "OpenAI": ("https://api.openai.com/v1", "gpt-4.1-mini"),
     "OpenRouter": ("https://openrouter.ai/api/v1", "openai/gpt-4.1-mini"),
+    "llama.cpp (local)": ("http://127.0.0.1:17834/v1", "qwen"),
     "Custom": (os.getenv("GLIDEPAD_URL", ""), os.getenv("GLIDEPAD_MODEL", "")),
 }
 
@@ -249,7 +250,11 @@ class App:
             )
             self.status.config(
                 text=msg
-                or "Each step shares your main screen with the selected provider. Close private windows."
+                or (
+                    "Name each control in order. Local OCR reads your screen. Only your request goes to the model."
+                    if getattr(self.planner, "labels", False)
+                    else "Each step shares screen data with the selected provider. Close private windows."
+                )
             )
         else:
             self.task.delete(0, "end")
@@ -287,10 +292,20 @@ class App:
 
         preset()
         pick.bind("<<ComboboxSelected>>", preset)
-        text = tk.BooleanVar()
-        ttk.Checkbutton(
-            w, text="Text-only model (local Tesseract OCR)", variable=text
-        ).pack(anchor="w", pady=10)
+        tk.Label(w, text="What the model sees", bg=BG, fg=INK).pack(
+            anchor="w", pady=(10, 3)
+        )
+        mode = ttk.Combobox(
+            w,
+            values=[
+                "Screen image",
+                "Screen text (Tesseract)",
+                "Task only (match labels locally)",
+            ],
+            state="readonly",
+        )
+        mode.current(0)
+        mode.pack(fill="x")
         info = tk.Label(
             w,
             text="Local use needs Ollama running with the chosen model.\nRemote providers receive screen data and task history.",
@@ -300,13 +315,37 @@ class App:
         )
         info.pack(anchor="w", pady=6)
 
+        def describe_mode(*_):
+            info.config(
+                text=[
+                    "Choose a vision model. It receives screenshots,\nyour request and previous actions.",
+                    "Local Tesseract is required. Your model receives\nscreen text, your request and previous actions.",
+                    "Requires Tesseract. Name each button in order.\nOnly your request goes to the model.",
+                ][mode.current()]
+            )
+
+        def provider_changed(*_):
+            mode.current(2 if provider.get() == "llama.cpp (local)" else 0)
+            describe_mode()
+
+        mode.bind("<<ComboboxSelected>>", describe_mode)
+        pick.bind("<<ComboboxSelected>>", provider_changed, add="+")
+
         def switch(live):
             url, model, key = [e.get().strip() for e in fields]
             if live and (not model or not url):
                 info.config(text="Enter a URL and model name.")
                 return
             self.planner = (
-                Planner(url, model, key, text_only=text.get()) if live else None
+                Planner(
+                    url,
+                    model,
+                    key,
+                    text_only=mode.current() == 1,
+                    labels=mode.current() == 2,
+                )
+                if live
+                else None
             )
             self.connected(model if live else None)
             w.destroy()

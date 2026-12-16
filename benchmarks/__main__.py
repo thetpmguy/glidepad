@@ -83,6 +83,8 @@ def build(entry):
         or not all(isinstance(x, str) for x in command)
     ):
         raise ValueError("command must be a nonempty array of strings")
+    if entry.get("labels") and (command or entry.get("text_only")):
+        raise ValueError("Label mode requires a model endpoint and no text_only flag")
     if command and command[0] == "{python}":
         command = [sys.executable, *command[1:]]
     if bool(command) == bool(entry.get("endpoint")):
@@ -96,6 +98,7 @@ def build(entry):
         key,
         tuple(command or ()),
         entry.get("text_only", False),
+        entry.get("labels", False),
     )
 
 
@@ -131,7 +134,7 @@ def main():
         planners = {item["name"]: build(item) for item in entries}
         if len(planners) != len(entries):
             raise ValueError("Use unique adapter names")
-        if any(p.text_only for p in planners.values()) and not shutil.which(
+        if any(p.text_only or p.labels for p in planners.values()) and not shutil.which(
             "tesseract"
         ):
             raise ValueError("Install Tesseract OCR for text-only adapters")

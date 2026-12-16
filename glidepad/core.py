@@ -120,8 +120,22 @@ class Planner:
     key: str = ""
     command: tuple = ()
     text_only: bool = False
+    labels: bool = False
 
     def step(self, task, im, history):
+        if self.labels:
+            from .labels import PROMPT, resolve
+
+            words = ocr(im)
+            instructions = self.complete(
+                [
+                    {"role": "system", "content": PROMPT},
+                    {"role": "user", "content": task},
+                ],
+                temperature=0,
+                max_tokens=160,
+            )
+            return validate(resolve(instructions, words, history), im.size)
         state = {
             "task": task,
             "size": im.size,
@@ -144,15 +158,6 @@ class Planner:
             )
             result = r.stdout
         else:
-            from urllib.parse import urlsplit
-
-            url = self.endpoint.rstrip("/")
-            parsed = urlsplit(url)
-            if parsed.scheme != "https" and not (
-                parsed.scheme == "http"
-                and parsed.hostname in ("localhost", "127.0.0.1", "::1")
-            ):
-                raise ValueError("Use HTTPS or a local endpoint")
             encoded = state.pop("png", None)
             content = [{"type": "text", "text": json.dumps(state)}]
             if encoded:
@@ -166,27 +171,42 @@ class Planner:
                 {"role": "system", "content": RULES},
                 {"role": "user", "content": content},
             ]
-            headers = {"Content-Type": "application/json"}
-            if self.key:
-                headers["Authorization"] = "Bearer " + self.key
-            req = urllib.request.Request(
-                url + "/chat/completions",
-                json.dumps({"model": self.model, "messages": messages}).encode(),
-                headers,
-            )
-            client = urllib.request.build_opener(NoRedirect())
-            try:
-                with client.open(req, timeout=60) as res:
-                    result = json.load(res)["choices"][0]["message"]["content"]
-            except urllib.error.HTTPError as e:
-                raise ValueError(
-                    f"Provider returned {e.code}. Check model, key and API URL."
-                ) from None
-            except urllib.error.URLError:
-                raise ValueError(
-                    "Cannot reach the provider. Check Settings and your connection."
-                ) from None
+            result = self.complete(messages)
         return validate(json.loads(result), im.size)
+
+    def complete(self, messages, **options):
+        from urllib.parse import urlsplit
+
+        url = self.endpoint.rstrip("/")
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" and not (
+            parsed.scheme == "http"
+            and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+        ):
+            raise ValueError("Use HTTPS or a local endpoint")
+        headers = {"Content-Type": "application/json"}
+        if self.key:
+            headers["Authorization"] = "Bearer " + self.key
+        req = urllib.request.Request(
+            url + "/chat/completions",
+            json.dumps({"model": self.model, "messages": messages, **options}).encode(),
+            headers,
+        )
+        handlers = [NoRedirect()]
+        if parsed.hostname in ("localhost", "127.0.0.1", "::1"):
+            handlers.append(urllib.request.ProxyHandler({}))
+        client = urllib.request.build_opener(*handlers)
+        try:
+            with client.open(req, timeout=60) as res:
+                return json.load(res)["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as e:
+            raise ValueError(
+                f"Provider returned {e.code}. Check model, key and API URL."
+            ) from None
+        except urllib.error.URLError:
+            raise ValueError(
+                "Cannot reach the provider. Check Settings and your connection."
+            ) from None
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

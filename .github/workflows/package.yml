@@ -22,7 +22,7 @@ jobs:
         include:
           - os: ubuntu-22.04
             extension: deb
-          - os: macos-15
+          - os: macos-latest
             extension: dmg
           - os: windows-2022
             extension: exe
