@@ -146,7 +146,7 @@ Priority: optional
 Architecture: {arch}
 Maintainer: Glidepad contributors <contributors@example.invalid>
 Depends: libc6 (>= {glibc}), libstdc++6, libgcc-s1, libx11-6, libxext6, libxrender1, libxtst6, libxft2, libxss1, libxcb1, libportaudio2, libfontconfig1, ca-certificates
-Suggests: tesseract-ocr
+Suggests: tesseract-ocr, mousepad, at-spi2-core
 Description: Desktop assistant with voice and action review
  Inspect and approve each step proposed by your selected model.
 """,

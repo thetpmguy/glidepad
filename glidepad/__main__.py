@@ -9,6 +9,7 @@ from tkinter import messagebox, ttk
 
 from PIL import Image, ImageDraw, ImageFont
 
+from . import hands_free
 from .core import Desktop, Planner, png, preview
 from .live import CHORD, LiveVoice, scroll_request
 from .voice import VoiceStop
@@ -238,13 +239,25 @@ class App:
         self.canvas.create_image(300, 140, image=self.photo)
 
     def lock(self, on):
-        for w in (self.task, self.mic, self.settings, self.toggle, self.talk.toggle):
+        for w in (
+            self.task,
+            self.mic,
+            self.settings,
+            self.toggle,
+            self.talk.toggle,
+            self.talk.hands_toggle,
+        ):
             w.config(state="disabled" if on else "normal")
 
     def reset(self, msg=None):
         self.stop.config(state="normal")
         self.ticket += 1
+        if self.talk.automatic:
+            self.task.config(state="normal")
+            self.task.delete(0, "end")
         self.talk.end()
+        if not self.talk.enabled.get():
+            self.talk.hands_free.set(False)
         self.r.deiconify()
         if self.listener is not None:
             listener, self.listener = self.listener, None
@@ -259,6 +272,27 @@ class App:
         self.history = []
         self.lock(False)
         self.go.config(state="normal", text="Start" if self.live else "Try example")
+        if self.live and self.talk.hands_free.get() and self.planner is None:
+            self.task.config(state="disabled")
+            self.go.config(state="disabled")
+            self.canvas.delete("all")
+            self.canvas.create_text(
+                300, 104, text="Hands-free voice", font=("Arial", 21, "bold"), fill=INK
+            )
+            self.canvas.create_text(
+                300,
+                172,
+                text=f"Open a document in {hands_free.editor_name()}.\n"
+                f"Press {CHORD} and say “Type hello world”.\n"
+                "Pause, then say “Click File” or “stop”.",
+                justify="center",
+                font=("Arial", 13),
+                fill=INK,
+            )
+            self.status.config(
+                text=msg or "Local commands only. Connect a model for other requests."
+            )
+            return
         if self.live:
             self.canvas.delete("all")
             self.canvas.create_text(
@@ -527,6 +561,7 @@ class App:
                 self.update_indicator()
                 self.toggle.config(state="disabled")
                 self.talk.toggle.config(state="disabled")
+                self.talk.hands_toggle.config(state="disabled")
                 self.chunks = chunks
                 self.mic.config(text="Finish")
                 self.go.config(state="disabled")
@@ -565,6 +600,66 @@ class App:
 
             self.work(transcribe, fill)
 
+    def local_command(self, text, action):
+        """Local voice commands use the same fresh-screen and stop checks as review."""
+        talk = self.talk
+        if not talk.mic or not talk.automatic or talk.interrupted():
+            return
+        if self.desktop is None:
+            self.desktop = Desktop()
+        im = self.desktop.capture()
+        if talk.interrupted():
+            return
+        editor = talk.editor
+        scrolling = action["op"] == "scroll"
+        direct = (
+            action
+            if scrolling
+            else hands_free.resolve(editor, action, self.desktop.original, im.size)
+        )
+        if not direct:
+            if action["op"] == "menu":
+                if self.planner:
+                    talk.plan(text)
+                else:
+                    talk.listen_again("No matching editor menu")
+                return
+            # Review the literal request locally, including sensitive dictation.
+            # Never send it to a provider to obtain a second interpretation.
+            talk.single_review = True
+            self.task.config(state="normal")
+            self.task.delete(0, "end")
+            self.task.insert(0, text)
+            self.review((im, action))
+            return
+
+        def cancelled():
+            if talk.interrupted():
+                return True
+            talk.check_focus()
+            if (
+                not scrolling
+                and hands_free.resolve(editor, action, self.desktop.original, im.size)
+                != direct
+            ):
+                raise ValueError(
+                    "Editor or focus changed. Stopped before the next input."
+                )
+            return talk.interrupted()
+
+        self.desktop.commit(im, direct, cancelled)
+        if scrolling:
+            label = "Scrolled"
+        elif action["op"] == "menu":
+            label = action["name"] + " menu"
+        elif action["op"] == "type":
+            label = "Text inserted"
+        elif action["key"] == "escape":
+            label = "Menu dismissed"
+        else:
+            label = action["key"].title()
+        talk.listen_again(label)
+
     def advance(self):
         if self.stop_if_interrupted():
             return
@@ -600,7 +695,7 @@ class App:
         a = self.action
         self.action = None
         ticket = self.ticket
-        self.r.withdraw()
+        self.talk.show_target()
         mic, epoch = self.talk.mic, self.talk.epoch
         direct = scroll_request(task) if mic and not a and not self.history else None
         if mic:
@@ -632,6 +727,9 @@ class App:
                         self.reset("Scrolled. Press the shortcut for another task.")
                 elif a:
                     self.desktop.commit(self.im, a, cancelled)
+                    if mic and self.talk.single_review:
+                        self.talk.listen_again("Step complete")
+                        return
                     self.history.append(a)
                     if len(self.history) >= 12:
                         self.reset("Stopped at the 12-action limit.")
@@ -681,11 +779,17 @@ class App:
     def review(self, result):
         if self.stop_if_interrupted():
             return
+        self.im, a = result
+        if self.talk.automatic and a["op"] in ("ask", "done"):
+            # No model text becomes an instruction or an automatic action.
+            self.talk.listen_again(
+                "Check the result" if self.history else "Try one command at a time"
+            )
+            return
         if self.talk.mic:
             self.talk.hide()
             self.r.deiconify()
             self.r.lift()
-        self.im, a = result
         if a["op"] in ("done", "ask"):
             self.reset(
                 ("Model reports - " if a["op"] == "done" else "Model asks - ")

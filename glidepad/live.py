@@ -8,6 +8,7 @@ import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from . import hands_free
 from .live_mic import LiveMic
 from .mac_target import Target
 from .shortcut import Shortcut
@@ -55,16 +56,65 @@ class LiveVoice:
         self.toggle = ttk.Checkbutton(
             options, text="Live voice", variable=self.enabled, command=self.configure
         )
+        self.hands_free = tk.BooleanVar(app.r)
+        self.hands_toggle = ttk.Checkbutton(
+            options,
+            text="Hands-free",
+            variable=self.hands_free,
+            command=self.configure_hands_free,
+        )
+        self.hands_toggle.pack(side="left", padx=8)
+        self.automatic = self.single_review = False
+        self.editor = None
         self.shortcut = self.mic = self.target = self.banner = None
         self.start_requested = threading.Event()
         self.cancelled = threading.Event()
         self.epoch = 0
         self.deadline = self.listen_by = 0
 
+    def configure_hands_free(self):
+        app = self.app
+        if not self.hands_free.get():
+            if app.planner is None:
+                app.connected(None)
+            else:
+                app.status.config(
+                    text="Hands-free off. Live voice will ask before typing or clicking."
+                )
+            return
+        if not app.ensure_voice():
+            self.hands_free.set(False)
+            return
+        sharing = (
+            "Other requests can share your instruction and selected screen data "
+            "with your model. Model actions always need approval."
+            if app.planner
+            else "Local commands only. Connect a model for other tasks."
+        )
+        if not messagebox.askokcancel(
+            "Enable hands-free voice?",
+            f"Focus a document and press {CHORD}. In supported editors Glidepad "
+            "can type short text, open menus and move the cursor without asking. "
+            "Direct scrolling works under the pointer.\n\n"
+            "Anyone nearby can trigger commands. Use a test document. Say stop "
+            "or press Esc to end listening. Earlier input stays in place.\n\n"
+            f"{sharing} Whisper runs locally and downloads on first use.",
+            parent=app.r,
+        ):
+            self.hands_free.set(False)
+            return
+        if self.enabled.get():
+            self._instructions()
+        else:
+            self._prepare()
+
     def configure(self):
         app = self.app
         if not self.enabled.get():
             self.disable()
+            if app.planner is None:
+                app.connected(None)
+                return
             app.status.config(text="Live voice off. Speak records a draft.")
             return
         if not app.live or not app.ensure_voice():
@@ -84,6 +134,10 @@ class LiveVoice:
         ):
             self.enabled.set(False)
             return
+        self._prepare()
+
+    def _prepare(self):
+        app = self.app
         if app.voice_model is None:
             # Prepare before recording. A slow download should not keep a
             # microphone open or send the first request after a long delay.
@@ -106,14 +160,32 @@ class LiveVoice:
             self.disable()
             app.status.config(text=str(exc))
             return
+        if not app.live:
+            app.live = True
+            app.note.config(text="Local voice · No model")
+            app.mode.config(text="  LOCAL  ")
+            app.task.delete(0, "end")
+            app.reset()
         app.voice_stop.set(False)
         app.toggle.pack_forget()
         app.mic.config(text="Talk")
-        app.status.config(text=f"Focus the app you want to use and press {CHORD}.")
+        self._instructions()
         app.update_indicator()
+
+    def _instructions(self):
+        if self.hands_free.get():
+            self.app.status.config(
+                text=f"Focus a document and press {CHORD}. Try “Type hello” "
+                "or “Click File”. Say “stop” when finished."
+            )
+        else:
+            self.app.status.config(
+                text=f"Focus the app you want to use and press {CHORD}."
+            )
 
     def disable(self):
         self.enabled.set(False)
+        self.hands_free.set(False)
         if self.shortcut:
             self.shortcut.close()
             self.shortcut = None
@@ -150,21 +222,46 @@ class LiveVoice:
         try:
             self.target = Target.remember()
             self.mic = LiveMic.start()
-            self.listen_by = time.monotonic() + 12
+            self.automatic = self.hands_free.get()
+            self.listen_by = time.monotonic() + (25 if self.automatic else 12)
             self.deadline = time.monotonic() + 120
             app.ticket += 1
             app.lock(True)
             app.go.config(state="disabled")
             app.update_indicator()
-            self.hint("Listening…")
+            if self.automatic:
+                self.editor = hands_free.current_editor()
+                self.hint("Hands-free  ·  Listening")
+                # Give the window manager time to return focus after Talk.
+                # Pin one document for this session. Never rebind after speech.
+                mic = self.mic
+
+                def remember():
+                    if self.mic is mic and self.automatic and not mic.epoch:
+                        self.editor = hands_free.current_editor()
+
+                if self.editor is None:
+                    app.r.after(180, remember)
+            else:
+                self.hint("Listening…")
         except (ValueError, OSError, tk.TclError) as exc:
             app.reset(str(exc))
+
+    def show_target(self):
+        root = self.app.r
+        if self.automatic and sys.platform.startswith("linux"):
+            # Withdrawing the active X11 client can leave focus on PointerRoot.
+            # Let the window manager return it to the previous application.
+            if root.state() == "normal":
+                root.iconify()
+        else:
+            root.withdraw()
 
     def hint(self, label):
         # Keep the target app visible. This window is hidden before every
         # screen capture and before handing control to the user for review.
         root = self.app.r
-        root.withdraw()
+        self.show_target()
         if self.banner is None:
             self.banner = tk.Toplevel(root)
             self.banner.withdraw()
@@ -195,6 +292,8 @@ class LiveVoice:
         self.cancelled.set()
         mic, self.mic = self.mic, None
         self.target = None
+        self.automatic = self.single_review = False
+        self.editor = None
         self.start_requested.clear()
         if self.banner is not None:
             self.banner.destroy()
@@ -204,7 +303,9 @@ class LiveVoice:
 
     def interrupted(self):
         return self.mic is not None and (
-            self.cancelled.is_set() or self.mic.interrupted(self.epoch)
+            self.cancelled.is_set()
+            or self.mic.interrupted(self.epoch)
+            or time.monotonic() >= self.deadline
         )
 
     def prepare(self):
@@ -224,6 +325,8 @@ class LiveVoice:
         app = self.app
         if self.shortcut and not self.shortcut.active():
             self.disable()
+            if app.planner is None:
+                app.connected(None)
             app.reset(
                 "Shortcut unavailable. Check Accessibility and Input Monitoring, then enable Live voice again."
             )
@@ -256,6 +359,7 @@ class LiveVoice:
                 # immediately. A correction always starts from a fresh screen.
                 self.epoch = epoch
                 self.listen_by = 0
+                self.single_review = False
                 app.ticket += 1
                 app.action = None
                 app.history = []
@@ -270,7 +374,11 @@ class LiveVoice:
                     self.recognized,
                 )
         if self.listen_by and time.monotonic() >= self.listen_by:
-            app.reset("No speech detected. Press the shortcut to try again.")
+            app.reset(
+                "Listening paused after 25 seconds of silence."
+                if self.automatic
+                else "No speech detected. Press the shortcut to try again."
+            )
 
     def recognized(self, text):
         if not self.mic or self.interrupted():
@@ -286,8 +394,52 @@ class LiveVoice:
         if phrase(text) in APPROVAL:
             app.reset("Voice cannot approve a step. Review it and choose Approve once.")
             return
+        if self.automatic:
+            action = scroll_request(text) or hands_free.request(text)
+            if action:
+                self._local(text, action)
+                return
+            if app.planner is None:
+                self.listen_again("Try “Click File” or “Type hello”")
+                return
+        self.plan(text)
+
+    def plan(self, text):
+        app = self.app
         app.task.config(state="normal")
         app.task.delete(0, "end")
         app.task.insert(0, text)
         app.task.config(state="disabled")
         app.advance()
+
+    def listen_again(self, result):
+        if self.interrupted() or self.mic is None:
+            return
+        self.single_review = False
+        self.app.action = None
+        self.app.history = []
+        self.app.go.config(text="Start", state="disabled")
+        self.listen_by = time.monotonic() + 25
+        self.hint(f"{result}  ·  Listening")
+
+    def _local(self, text, action):
+        """Only a fresh utterance can arrive here. No model or history input."""
+        app = self.app
+        ticket = app.ticket
+        try:
+            self.prepare()
+        except ValueError as exc:
+            app.reset(str(exc))
+            return
+
+        def run():
+            if ticket != app.ticket or self.interrupted():
+                return
+            try:
+                self.check_focus()
+                app.local_command(text, action)
+            except Exception as exc:
+                if not self.interrupted():
+                    app.reset(str(exc)[:220])
+
+        app.r.after(200, run)

@@ -32,5 +32,29 @@ def check_live_voice(app, image):
         if app.action or app.go["state"] != "disabled":
             raise RuntimeError("Live voice did not interrupt the old request")
         print("Live voice simulation passed")
+
+        committed = []
+        app.desktop.original = image.size
+        app.desktop.commit = lambda _, action, guard: (
+            None if guard() else committed.append(action)
+        )
+        voice.automatic = True
+        voice.editor = SimpleNamespace(allows=lambda _: True)
+        voice.recognized("Please type hello")
+        while time.monotonic() < voice.deadline and voice.mic and not committed:
+            app.r.update()
+            time.sleep(0.01)
+        if committed != [{"op": "type", "text": "hello"}] or voice.mic is not mic:
+            raise RuntimeError("Hands-free typing did not keep listening")
+        voice.recognized("Press Enter")
+        while time.monotonic() < voice.deadline and voice.mic and not app.action:
+            app.r.update()
+            time.sleep(0.01)
+        if app.action != {"op": "key", "key": "enter"} or len(committed) != 1:
+            raise RuntimeError("Hands-free Enter did not wait for review")
+        voice.recognized("Stop")
+        if voice.mic or app.action or len(committed) != 1:
+            raise RuntimeError("Stop did not cancel the pending step")
+        print("Hands-free simulation passed")
     finally:
         app.reset()

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glidepad"
-version = "0.3.0"
-description = "A human-reviewed voice and screen assistant"
+version = "0.4.0"
+description = "A voice assistant with local editor commands and reviewed model actions"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
 dependencies = ["Pillow>=10.1", "pynput>=1.8,<2"]

@@ -33,7 +33,7 @@ Applications, then quit and reopen Glidepad.
 ## Build in GitHub Actions
 
 Open **Actions → Build desktop installers → Run workflow** or push a version
-tag matching `pyproject.toml`, such as `v0.3.0`. Each OS builds on a matching
+tag matching `pyproject.toml`, such as `v0.4.0`. Each OS builds on a matching
 runner. The workflow extracts, mounts or installs the artifact and runs
 `--self-test` and the graphical `--test-practice` against that copy before uploading. The GUI check includes a simulated voice command and a correction with the microphone, provider and desktop replaced by test doubles. Download the platform archive
 from the completed run's **Artifacts** section. By default it does not create

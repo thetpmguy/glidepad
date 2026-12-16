@@ -1,6 +1,6 @@
 # Glidepad
 
-A desktop assistant you can steer by voice. Press **Ctrl+Shift+Space**, say what you want, and pause. Speak again to change the task or say “stop”. You can also type or review a dictated draft. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
+A desktop assistant you can steer by voice. Choose **Hands-free**, focus a supported editor and press **Ctrl+Shift+Space**. Say “Please type hello world”, pause, then “Click File”. Stay in your document and say “stop” when you finish. For other tasks you can connect your own model and review each action. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
 
 [Download installers](https://github.com/thetpmguy/glidepad/releases) · [Build from source](#run-from-source) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
 
@@ -19,6 +19,29 @@ Open [Releases](https://github.com/thetpmguy/glidepad/releases), expand **Assets
 These preview builds are unsigned on Windows and ad hoc signed without notarization on macOS. If your OS blocks installation, try the source version. [Build and verification details](packaging/README.md).
 
 Choose **Try example**, then **Approve once** for each of the two checkboxes. Practice uses a scripted picture. With voice stop off it requires no key, screenshot, microphone or mouse control.
+
+### Hands-free
+
+1. Choose **Hands-free** on the main screen. Read the prompt and enable it. No model server or API key is needed. The first setup downloads Whisper base. If prompted to install voice packages, choose Hands-free again after installation.
+2. Open a blank document in a supported editor. Put the cursor in the document and release **Ctrl+Shift+Space**. Use Control on Mac. The microphone is on only during a session.
+3. Say one command in English, then pause until the small banner says **Listening** again. Try the following in order.
+
+| Say | Result |
+| --- | --- |
+| “Please type hello world” | Inserts the words directly at the cursor |
+| “Move left” | Moves the cursor left |
+| “Click File” | Opens the editor’s File menu |
+| “Close menu” | Dismisses the menu |
+| “Press Enter” | Shows a preview and waits for **Approve once** |
+| “Stop” | Cancels any pending input and turns off the microphone |
+
+**Where it works** — Mousepad on Linux X11 with AT-SPI and X-Resource, Apple TextEdit on macOS, and classic System32 Notepad on Windows. Use one display. Modern Windows Notepad is unsupported for automatic input. Windows menu clicks require 100% scaling. Menu names must match the English titles. On Debian or Ubuntu you can install `mousepad at-spi2-core`. On macOS allow Microphone, Accessibility, Screen Recording and Input Monitoring if requested. Start a new session after changing documents.
+
+**What runs automatically** — Short single-line dictation (up to 120 characters), movement keys, and named menu titles are limited to verified editors. Glidepad checks the focused app and document before input and between characters. It avoids automatically replacing selected text. An explicit “scroll up” or “scroll down” still works under the pointer across apps. These direct commands use local speech recognition and desktop checks. Screen comparisons can miss small changes. Dictation can mishear words or drop sentence punctuation. Use a disposable document and keep private data out of voice tasks.
+
+**When Glidepad asks** — Tab, Enter, Backspace, longer text, numbers and some sensitive phrases go to review. If a destination cannot be verified, Glidepad requests review or skips the command. With a connected model, other tasks can share the request and selected screen context. Every model action needs **Approve once**, even in Hands-free. A voice command cannot approve one. With no model, unsupported requests do nothing. To review every click and keystroke, use **Live voice** with Hands-free off.
+
+**How to stop** — Say “stop”, press Escape, repeat the shortcut or click Stop. Hands-free listens for up to two minutes, with 25 seconds of idle time between commands. A new utterance interrupts a pending action. Nearby speech can activate commands. Stopping cannot undo an input already sent.
 
 ### Run from source
 
@@ -49,11 +72,11 @@ Use one monitor. macOS needs Screen Recording and Accessibility permissions. Win
 4. Try “Click File” in a text editor. Glidepad starts planning when you pause for about 0.7 seconds. Check the preview, then choose **Approve once**. To change the task instead, say a complete replacement like “Click Edit”. New speech interrupts the pending step before transcription finishes.
 5. Say “stop”, press **Escape**, repeat the shortcut, or select **Stop** to end the session. Press the shortcut again to start another. Uncheck **Live voice** to turn off the global shortcut and return to draft dictation.
 
-An explicit standalone “scroll up” or “scroll down” runs locally under the pointer. The app checks the screen and sends one scroll without model access or a confirmation click. **Clicks, typing, key presses and all model suggestions require on-screen approval.** Voice cannot approve a step. Mac sessions also check the foreground app before sharing the screen or sending input.
+An explicit standalone “scroll up” or “scroll down” runs locally under the pointer. The app checks the screen and sends one scroll without model access or a confirmation click. With Hands-free off, clicks, typing and key presses require approval. **All model suggestions require on-screen approval in either mode.** Voice cannot approve a step. Mac sessions also check the foreground app before sharing the screen or sending input.
 
 Whisper transcribes on your device. Glidepad keeps audio in memory and sends the transcript and your selected screen context to the configured model for planning. A correction is a new task with a fresh screen and no previous action history. Background speech can interrupt a task or start a replacement. Keep private windows closed and avoid sensitive requests. The shortcut also reaches the focused app.
 
-The microphone runs only during a session, including while a proposal awaits review. Listening ends after 12 seconds without an initial command, a 30-second utterance, two minutes in total, a microphone failure, or the end of a task. Stop cannot undo inputs or recall a request already sent to a provider.
+The microphone runs only during a session, including while a proposal awaits review. With Hands-free off, listening ends after 12 seconds without an initial command, a 30-second utterance, two minutes in total, a microphone failure, or the end of a task. Stop cannot undo inputs or recall a request already sent to a provider.
 
 ### Stop when you speak
 
@@ -74,7 +97,7 @@ Select **Speak** in desktop mode and accept the optional download when using the
 
 Choosing Start or starting a Live voice session authorizes the data sharing described above until the run ends. Command adapters receive your screenshot, task and previous actions. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
 
-Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Live voice and voice stop are off by default. Only explicit local scroll commands in Live voice skip review.
+Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Live voice and voice stop are off by default. Hands-free is also off by default. Only the local commands described above can skip review.
 
 ## How well does it work?
 

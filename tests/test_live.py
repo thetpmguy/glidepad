@@ -236,3 +236,140 @@ class Flow(unittest.TestCase):
         self.until(lambda: self.talk.mic is None)
         self.app.desktop.commit.assert_not_called()
         self.assertIsNone(self.app.action)
+
+    def automatic(self, *, connected=True):
+        # CI runs without a window manager. Test the same visibility change
+        # without waiting for the WM's iconification handshake.
+        self.enterContext(patch.object(self.root, "iconify", self.root.withdraw))
+        self.editor = Mock(spec=["allows", "menu_point"])
+        self.editor.menu_point.return_value = (40, 50)
+        self.enterContext(
+            patch("glidepad.hands_free.current_editor", return_value=self.editor)
+        )
+        if not connected:
+            self.app.planner = None
+            self.app.connected(None)
+        self.app.desktop.original = (400, 300)
+        self.talk.hands_toggle.invoke()
+        self.assertTrue(self.talk.enabled.get())
+        self.assertTrue(self.talk.hands_free.get())
+        self.shortcut.call_args.args[0]()
+        self.until(lambda: self.talk.editor is self.editor)
+        self.assertTrue(self.talk.automatic)
+
+    def test_local_commands_in_one_session(self):
+        self.automatic()
+        a = self.app
+        a.transcribe_live.side_effect = [
+            "Please type hello!",
+            "Click File",
+            "Close menu",
+            "Scroll up",
+            "Stop.",
+        ]
+        for i, action in enumerate(
+            (
+                {"op": "type", "text": "hello"},
+                CLICK,
+                {"op": "key", "key": "escape"},
+                {"op": "scroll", "dy": 3},
+            ),
+            1,
+        ):
+            self.speech()
+            self.until(lambda: a.desktop.commit.call_count == i)
+            self.assertEqual(a.desktop.commit.call_args.args[1], action)
+            self.assertIsNone(a.action)
+            self.assertIs(self.talk.mic, self.mic)
+            self.assertEqual(self.root.state(), "withdrawn")
+            self.assertEqual(a.task.get(), "")
+        self.speech()
+        self.until(lambda: self.talk.mic is None)
+        self.assertEqual(a.desktop.commit.call_count, 4)
+        a.planner.step.assert_not_called()
+
+    def test_offline_hands_free_and_revert_to_practice(self):
+        self.automatic(connected=False)
+        self.speech()
+        self.until(lambda: self.app.desktop.commit.called)
+        self.assertIsNone(self.app.planner)
+        self.talk._escape()
+        self.until(lambda: self.talk.mic is None)
+        self.talk.hands_toggle.invoke()
+        self.assertFalse(self.app.live)
+        self.assertEqual(self.app.go["text"], "Try example")
+        self.assertFalse(self.talk.enabled.get())
+
+    def test_non_local_model_step_always_needs_approval(self):
+        self.automatic()
+        self.app.transcribe_live.return_value = "Send the message"
+        self.speech()
+        self.until(lambda: self.app.action is not None)
+        self.app.planner.step.assert_called_once()
+        self.assertEqual(self.app.go["text"], "Approve once")
+        self.app.desktop.commit.assert_not_called()
+        self.app.transcribe_live.return_value = "yes"
+        self.speech()
+        self.until(lambda: self.talk.mic is None)
+        self.app.desktop.commit.assert_not_called()
+
+    def test_enter_requires_visible_manual_confirmation_then_resumes(self):
+        self.automatic()
+        a = self.app
+        a.transcribe_live.return_value = "Press Enter."
+        self.speech()
+        self.until(lambda: a.action is not None)
+        a.desktop.commit.assert_not_called()
+        self.assertEqual(a.action, {"op": "key", "key": "enter"})
+        self.assertEqual(self.root.state(), "normal")
+        a.go.invoke()
+        self.until(lambda: a.desktop.commit.called)
+        self.assertIs(self.talk.mic, self.mic)
+        self.assertIsNone(a.action)
+        a.planner.step.assert_not_called()
+
+    def test_no_insertion_in_unverified_editor(self):
+        self.automatic()
+        self.editor.allows.return_value = False
+        self.app.transcribe_live.return_value = "Type Hello"
+        self.speech()
+        self.until(lambda: self.app.action is not None)
+        self.app.desktop.commit.assert_not_called()
+        self.app.planner.step.assert_not_called()
+        self.assertEqual(self.app.go["text"], "Approve once")
+
+    def test_guard_rechecks_target_before_typing(self):
+        self.automatic()
+        a = self.app
+        a.transcribe_live.return_value = "Type Hello"
+        observed = []
+
+        def commit(im, act, guard):
+            self.editor.allows.return_value = False
+            if not guard():
+                observed.append(act)
+
+        a.desktop.commit.side_effect = commit
+        self.speech()
+        self.until(lambda: self.talk.mic is None)
+        self.assertFalse(observed)
+        self.assertIn("focus changed", a.status["text"])
+
+    def test_interrupt_and_idle_deadline(self):
+        self.automatic()
+        self.talk.recognized("Click File")
+        self.speech(False)
+        self.talk.poll()
+        self.root.after(
+            280, lambda: setattr(self.talk, "listen_by", time.monotonic() - 1)
+        )
+        self.until(lambda: self.talk.mic is None)
+        self.app.desktop.commit.assert_not_called()
+
+    def test_hands_free_opt_in_is_required(self):
+        self.ask.return_value = False
+        self.talk.hands_toggle.invoke()
+        self.assertFalse(self.talk.hands_free.get())
+        self.assertFalse(self.talk.enabled.get())
+        self.shortcut.assert_not_called()
+        self.start.assert_not_called()
