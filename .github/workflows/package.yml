@@ -2,6 +2,11 @@ name: Build desktop installers
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish all tested installers as a public prerelease
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -41,7 +46,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk libportaudio2 libxtst6
+          sudo apt-get install -y python3-tk libportaudio2 libxtst6 xvfb xauth
       - name: Locate the Windows installer compiler
         if: runner.os == 'Windows'
         run: |
@@ -58,6 +63,7 @@ jobs:
           dpkg-deb --info dist/*.deb
           dpkg-deb --extract dist/*.deb "$RUNNER_TEMP/glidepad-test"
           "$RUNNER_TEMP/glidepad-test/opt/glidepad/Glidepad" --self-test
+          xvfb-run -a "$RUNNER_TEMP/glidepad-test/opt/glidepad/Glidepad" --test-practice
       - name: Test mounted macOS app
         if: runner.os == 'macOS'
         run: |
@@ -65,6 +71,7 @@ jobs:
           hdiutil attach dist/*.dmg -readonly -mountpoint "$mount" -nobrowse
           trap 'hdiutil detach "$mount"' EXIT
           "$mount/Glidepad.app/Contents/MacOS/Glidepad" --self-test
+          "$mount/Glidepad.app/Contents/MacOS/Glidepad" --test-practice
       - name: Test Windows installation and app
         if: runner.os == 'Windows'
         shell: python
@@ -74,7 +81,8 @@ jobs:
           installer, = pathlib.Path("dist").glob("*.exe")
           subprocess.run([installer, "/VERYSILENT", "/SUPPRESSMSGBOXES",
                           "/NORESTART", f"/DIR={target}"], check=True, timeout=180)
-          subprocess.run([target / "Glidepad.exe", "--self-test"], check=True, timeout=120)
+          for mode in ("--self-test", "--test-practice"):
+              subprocess.run([target / "Glidepad.exe", mode], check=True, timeout=120)
       - uses: actions/upload-artifact@v4
         with:
           name: Glidepad-${{ runner.os }}-${{ runner.arch }}
@@ -83,3 +91,33 @@ jobs:
           path: |
             dist/Glidepad-*.${{ matrix.extension }}
             dist/Glidepad-*.${{ matrix.extension }}.sha256
+
+  prerelease:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Glidepad-*
+          merge-multiple: true
+          path: artifacts
+      - name: Check all three installers and create a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')
+          cd artifacts
+          for suffix in amd64.deb macos-arm64.dmg windows-x64.exe; do
+            file="Glidepad-$version-$suffix"
+            test -s "$file"
+            sha256sum -c "$file.sha256"
+          done
+          gh release create "v$version" --target "$GITHUB_SHA" --prerelease \
+            --title "Glidepad $version" --notes-file ../RELEASE.md Glidepad-*

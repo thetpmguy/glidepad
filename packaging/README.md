@@ -32,9 +32,9 @@ grant microphone access if you want dictation or voice interruption.
 Open **Actions → Build desktop installers → Run workflow** or push a version
 tag matching `pyproject.toml`, such as `v0.2.0`. Each OS builds on a matching
 runner. The workflow extracts, mounts or installs the artifact and runs
-`--self-test` against that copy before uploading. Download the platform archive
-from the completed run's **Artifacts** section. The workflow does not create
-a public release. Each platform runs independently.
+`--self-test` and the graphical `--test-practice` against that copy before uploading. Download the platform archive
+from the completed run's **Artifacts** section. By default it does not create
+a public release. Maintainers can select the prerelease option on main to publish after every platform passes.
 
 On Linux run `sha256sum -c Glidepad-*.sha256` in the extracted directory.
 On macOS use `shasum -a 256 -c Glidepad-*.sha256`. On Windows compare

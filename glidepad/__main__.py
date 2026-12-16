@@ -8,9 +8,9 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 
-from PIL import Image, ImageDraw, ImageFont, ImageTk
+from PIL import Image, ImageDraw, ImageFont
 
-from .core import Desktop, Planner, preview
+from .core import Desktop, Planner, png, preview
 from .voice import VoiceStop
 
 INK = "#12293a"
@@ -62,7 +62,7 @@ def button(parent, text, fn, primary=False):
         command=fn,
         font=("Arial", 11, "bold"),
         bg=MINT if primary else "white",
-        fg="white" if primary else INK,
+        fg="white" if primary and sys.platform != "darwin" else INK,
         activebackground="#bfe6da",
         relief="flat",
         padx=14,
@@ -212,7 +212,7 @@ class App:
     def show(self, im, a=None):
         pic = preview(im, a)
         pic.thumbnail((600, 280))
-        self.photo = ImageTk.PhotoImage(pic)
+        self.photo = tk.PhotoImage(master=self.r, data=png(pic), format="png")
         self.canvas.delete("all")
         self.canvas.create_image(300, 140, image=self.photo)
 
@@ -230,6 +230,7 @@ class App:
         if self.stream is not None:
             self.stream.close()
             self.stream = None
+        self.chunks = []
         self.mic.config(text="Speak")
         self.update_indicator()
         self.action = None
@@ -436,7 +437,7 @@ class App:
             self.status.config(
                 text="Transcribing locally... First use downloads Whisper base."
             )
-            chunks = self.chunks
+            chunks, self.chunks = self.chunks, []
 
             def transcribe():
                 _, np, Model = audio()
@@ -590,6 +591,17 @@ def main():
         ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
     app = App(root)
+    if sys.argv[1:] == ["--test-practice"]:
+        try:
+            for _ in range(3):
+                root.update()
+                app.go.invoke()
+            if app.desktop is not None or "complete" not in app.status["text"]:
+                raise RuntimeError("Practice task failed")
+            print("Practice task passed")
+        finally:
+            root.destroy()
+        return
     if "--adapter" in sys.argv:
         command = sys.argv[sys.argv.index("--adapter") + 1 :]
         if not command:

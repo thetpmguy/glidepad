@@ -2,13 +2,28 @@
 
 A desktop assistant you can steer one click at a time. Type a task or dictate it, check the suggested action, then approve or stop. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
 
+[Download installers](https://github.com/thetpmguy/glidepad/releases) · [Build from source](#run-from-source) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
+
 ![Practice task with the proposed click circled](preview.png)
 
 ## Try it
 
+Open [Releases](https://github.com/thetpmguy/glidepad/releases), expand **Assets**, and choose your platform. The installers include Python and the voice libraries.
+
+| Platform | Download | Open |
+| --- | --- | --- |
+| Windows x64 | `.exe` | Run the installer and launch Glidepad from Start. |
+| Apple silicon Mac | `.dmg` | Drag Glidepad to Applications. |
+| Ubuntu or Debian x64 | `.deb` | Open in the software installer. Use X11 for desktop control. |
+
+These preview builds are unsigned on Windows and ad hoc signed without notarization on macOS. If your OS blocks installation, try the source version. [Build and verification details](packaging/README.md).
+
+Choose **Try example**, then **Approve once** for each of the two checkboxes. Practice uses a scripted picture. With voice stop off it requires no key, screenshot, microphone or mouse control.
+
+### Run from source
+
 1. Install Python 3.11 or 3.12 from [python.org](https://www.python.org/downloads/) with Tk. Unzip the project.
 2. Open **Start.bat** on Windows or **Start.command** on macOS. Linux users can run `sh Start.command` with Python Tk, venv, and X11 installed. The first launch downloads dependencies into a private environment in the project folder. On macOS, if Finder blocks the unsigned script, review it and run `sh Start.command` in the project directory.
-3. Choose **Try example**, then **Approve once** for each of the two checkboxes. Practice uses a scripted picture. It requires no key, screenshot, microphone or mouse control.
 
 ## Use your own screen
 
@@ -17,6 +32,12 @@ Choose **Connect model**. For Ollama, install [Ollama](https://ollama.com/) and 
 Choose **Use desktop**. Open a disposable test document, type “Click the File menu”, then **Start**. Focus the target window within three seconds. Each approved action sends one input, waits briefly and checks the screen again. Stop or Escape in the Glidepad window cancels further suggestions. Each run ends after at most 12 inputs. Model completion messages are self-reported. If it asks a question, edit your instruction and start again.
 
 Use one monitor. macOS needs Screen Recording and Accessibility permissions. Windows and macOS are experimental. Linux desktop control requires X11. Screen scaling, animated windows, focus changes and keyboard layouts can affect input.
+
+### Stop when you speak
+
+Check **Stop when I speak** before starting. Try it with the practice checklist first. When the red target appears, say “stop” or any short phrase. The pending step disappears. You can edit your request and start again.
+
+Glidepad checks 20 ms audio frames locally and stops after six consecutive frames classified as speech. It listens only during the task, including approval and the hidden countdown. Background voices or noise can trigger it. The detector does not transcribe or save audio. Uncheck the option to stop using the microphone between dictations. A lost audio stream stops the task too. Already issued input can take effect and a request already in progress may still reach the provider. The separate MCP server uses its own manual approvals.
 
 ### Speak instead of typing
 
@@ -31,7 +52,13 @@ Select **Speak** in desktop mode and accept the optional download when using the
 
 Start authorizes sharing each observation, task and previous actions with your selected provider until the run ends. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
 
-Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. There is no continuous listening or unattended mode.
+Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Voice stop is off by default. Every input requires review.
+
+## How well does it work?
+
+[Run the benchmark](benchmarks/README.md) with a model endpoint or your own harness. It checks actual saved state across four tasks on two layouts. It counts false completion claims, unsafe actions and wrong changes.
+
+The task-specific OCR control completed 8/8 simulated tasks. The control that always claimed success scored 0/8. [Replaying the same 28 scripted actions](comparison/README.md) through Glidepad and skydive-linux gave both command decoders 8/8. That comparison isolates command handling. It does not measure model quality or live desktop performance.
 
 ## Development
 
