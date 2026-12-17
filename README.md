@@ -2,7 +2,7 @@
 
 A desktop assistant you can steer by voice. Choose **Hands-free**, focus a supported editor and press **Ctrl+Shift+Space**. Say “Please type hello world”, pause, then “Click File”. Stay in your document and say “stop” when you finish. For other tasks you can connect your own model and review each action. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
 
-[Download installers](https://github.com/thetpmguy/glidepad/releases) · [Build from source](#run-from-source) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
+[Download installers](https://github.com/thetpmguy/glidepad/releases) · [Watch the 29-second Linux demo](docs/Glidepad-Hands-Free-Linux.mp4) · [Build from source](#run-from-source) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
 
 ![Practice task with the proposed click circled](preview.png)
 
@@ -21,6 +21,8 @@ These preview builds are unsigned on Windows and ad hoc signed without notarizat
 Choose **Try example**, then **Approve once** for each of the two checkboxes. Practice uses a scripted picture. With voice stop off it requires no key, screenshot, microphone or mouse control.
 
 ### Hands-free
+
+The [Linux demo](docs/Glidepad-Hands-Free-Linux.mp4) uses synthetic speech to type in Mousepad, open and close the File menu, and cancel a pending Enter key press.
 
 1. Choose **Hands-free** on the main screen. Read the prompt and enable it. No model server or API key is needed. The first setup downloads Whisper base. If prompted to install voice packages, choose Hands-free again after installation.
 2. Open a blank document in a supported editor. Put the cursor in the document and release **Ctrl+Shift+Space**. Use Control on Mac. The microphone is on only during a session.
