@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 from . import hands_free
 from .core import Desktop, Planner, png, preview
 from .live import CHORD, LiveVoice, scroll_request
+from .speech import Speech, audio
 from .voice import VoiceStop
 
 INK = "#12293a"
@@ -20,8 +21,7 @@ BG = "#f5f7f7"
 EXAMPLE = "Complete the launch checklist"
 PROVIDERS = {
     "Ollama (local)": ("http://localhost:11434/v1", "gemma3:4b"),
-    "OpenAI": ("https://api.openai.com/v1", "gpt-4.1-mini"),
-    "OpenRouter": ("https://openrouter.ai/api/v1", "openai/gpt-4.1-mini"),
+    "OpenRouter": ("https://openrouter.ai/api/v1", "google/gemini-2.5-flash"),
     "llama.cpp (local)": ("http://127.0.0.1:17834/v1", "qwen"),
     "Custom": (os.getenv("GLIDEPAD_URL", ""), os.getenv("GLIDEPAD_MODEL", "")),
 }
@@ -73,20 +73,9 @@ def button(parent, text, fn, primary=False):
     )
 
 
-def audio():
-    try:
-        import numpy as np
-        import sounddevice as sd
-        from faster_whisper import WhisperModel
-    except (ImportError, OSError):
-        raise ValueError(
-            "Voice needs PortAudio and the voice add-on. See README."
-        ) from None
-    return sd, np, WhisperModel
-
-
-class App:
+class App(Speech):
     def __init__(self, r):
+        super().__init__()
         self.r = r
         r.title("Glidepad")
         r.configure(bg=BG)
@@ -96,8 +85,6 @@ class App:
         self.stream = None
         self.listener = None
         self.voice_stop = tk.BooleanVar(r, False)
-        self.voice_model = None
-        self.model_lock = threading.Lock()
         self.planner = None
         self.live = False
         self.desktop = None
@@ -499,44 +486,6 @@ class App:
             return False
         return True
 
-    def load_whisper(self):
-        if self.voice_model is None:
-            _, _, Model = audio()
-            self.voice_model = Model("base", device="cpu", compute_type="int8")
-
-    def prepare_voice(self):
-        with self.model_lock:
-            self.load_whisper()
-
-    def transcribe(self, samples, *, live=False, cancelled=lambda: False):
-        # Only one loading/decoding job at a time, including after a correction.
-        with self.model_lock:
-            if cancelled():
-                return ""
-            self.load_whisper()
-            if cancelled():
-                return ""
-            segments, _ = self.voice_model.transcribe(
-                samples,
-                vad_filter=not live,
-                beam_size=1 if live else 5,
-                **(
-                    {
-                        "temperature": 0.0,
-                        "without_timestamps": True,
-                        "condition_on_previous_text": False,
-                    }
-                    if live
-                    else {}
-                ),
-            )
-            return "".join(s.text for s in segments).strip()
-
-    def transcribe_live(self, pcm, cancelled):
-        _, np, _ = audio()
-        samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-        return self.transcribe(samples, live=True, cancelled=cancelled)
-
     def record(self):
         if self.talk.enabled.get():
             self.talk.start()
@@ -695,7 +644,6 @@ class App:
         a = self.action
         self.action = None
         ticket = self.ticket
-        self.talk.show_target()
         mic, epoch = self.talk.mic, self.talk.epoch
         direct = scroll_request(task) if mic and not a and not self.history else None
         if mic:
@@ -704,6 +652,8 @@ class App:
             except ValueError as exc:
                 self.reset(str(exc))
                 return
+
+        self.talk.show_target()
 
         def cancelled():
             if self.interrupted():
@@ -839,6 +789,14 @@ def main():
 
         ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
+    if sys.argv[1:] not in (["--test-practice"], ["--practice"]):
+        from .session import Session
+
+        session = Session(root, sys.argv[1:])
+        if sys.argv[1:] == ["--test-bar"]:
+            return session.smoke_test()
+        root.mainloop()
+        return
     app = App(root)
     if sys.argv[1:] == ["--test-practice"]:
         try:
@@ -854,12 +812,6 @@ def main():
         finally:
             root.destroy()
         return
-    if "--adapter" in sys.argv:
-        command = sys.argv[sys.argv.index("--adapter") + 1 :]
-        if not command:
-            raise SystemExit("Provide an executable after --adapter")
-        app.planner = Planner("", "external", command=tuple(command))
-        app.connected("External adapter")
     root.mainloop()
 
 

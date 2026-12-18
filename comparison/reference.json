@@ -1,6 +1,6 @@
 {
   "scope": "Action replay with the same scripted OCR decisions, no live agent",
-  "skydive-linux": "77289c7704402a43969a4729503c250cef0c689d",
+  "external-parser": "77289c7704402a43969a4729503c250cef0c689d",
   "python": "3.12.14",
   "pillow": "13.0.0",
   "ocr": "tesseract 5.5.0",
@@ -13,7 +13,7 @@
       "lines": 28,
       "bytes": 847
     },
-    "skydive-linux": {
+    "external-parser": {
       "completed": 8,
       "trials": 8,
       "expected": 28,
@@ -33,7 +33,7 @@
         "lines": 2,
         "bytes": 62
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 2,
         "lines": 4,
@@ -50,7 +50,7 @@
         "lines": 3,
         "bytes": 86
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 3,
         "lines": 5,
@@ -67,7 +67,7 @@
         "lines": 6,
         "bytes": 185
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 6,
         "lines": 10,
@@ -84,7 +84,7 @@
         "lines": 3,
         "bytes": 91
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 3,
         "lines": 6,
@@ -101,7 +101,7 @@
         "lines": 2,
         "bytes": 62
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 2,
         "lines": 4,
@@ -118,7 +118,7 @@
         "lines": 3,
         "bytes": 85
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 3,
         "lines": 5,
@@ -135,7 +135,7 @@
         "lines": 6,
         "bytes": 185
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 6,
         "lines": 10,
@@ -152,7 +152,7 @@
         "lines": 3,
         "bytes": 91
       },
-      "skydive-linux": {
+      "external-parser": {
         "outcome": "success",
         "matched": 3,
         "lines": 6,

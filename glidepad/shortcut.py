@@ -1,19 +1,30 @@
-"""Optional, non-suppressing Ctrl+Shift+Space and Escape listener."""
+"""Optional, non-suppressing desktop shortcut and Escape listener."""
 
 import os
 import sys
+
+CHORDS = ("Ctrl+Space", "Ctrl+Shift+Space", "Ctrl+Alt+Space")
 
 
 class Shortcut:
     """Callbacks run on the listener thread. Queue UI work for the Tk thread."""
 
-    def __init__(self, keyboard, on_toggle, on_cancel):
+    def __init__(
+        self, keyboard, on_toggle, on_cancel, chord="Ctrl+Shift+Space", on_input=None
+    ):
+        if chord not in CHORDS:
+            raise ValueError("Choose a supported keyboard shortcut.")
+        self.chord = chord
+        self.on_input = on_input
         key = keyboard.Key
         self._ctrl = {key.ctrl, key.ctrl_l, key.ctrl_r}
         self._shift = {key.shift, key.shift_l, key.shift_r}
+        self._alt = {getattr(key, name, None) for name in ("alt", "alt_l", "alt_r")} - {
+            None
+        }
         self._space = key.space
         self._esc = key.esc
-        self._keys = self._ctrl | self._shift | {self._space, self._esc}
+        self._keys = self._ctrl | self._shift | self._alt | {self._space, self._esc}
         self._held = set()
         self._armed = False
         self._toggle = on_toggle
@@ -23,7 +34,7 @@ class Shortcut:
         )
 
     @classmethod
-    def start(cls, on_toggle, on_cancel):
+    def start(cls, on_toggle, on_cancel, chord="Ctrl+Shift+Space", on_input=None):
         if (
             sys.platform.startswith("linux")
             and os.getenv("XDG_SESSION_TYPE") == "wayland"
@@ -46,7 +57,7 @@ class Shortcut:
         try:
             from pynput import keyboard
 
-            shortcut = cls(keyboard, on_toggle, on_cancel)
+            shortcut = cls(keyboard, on_toggle, on_cancel, chord, on_input)
             shortcut._listener.start()
             return shortcut
         except (ImportError, OSError, RuntimeError, ValueError):
@@ -56,7 +67,12 @@ class Shortcut:
             ) from None
 
     def _press(self, key, injected=False):
-        if injected or self._listener is None or key not in self._keys:
+        if injected or self._listener is None:
+            return
+        if self.on_input and key != self._esc:
+            self.on_input()
+        if key not in self._keys:
+            self._armed = False
             return
         if key in self._held:
             return
@@ -67,13 +83,13 @@ class Shortcut:
             self._cancel()
             return
         self._held.add(key)
-        if (
+        self._armed = bool(
             self._esc not in self._held
             and self._space in self._held
             and self._held & self._ctrl
-            and self._held & self._shift
-        ):
-            self._armed = True
+            and bool(self._held & self._shift) == ("Shift" in self.chord)
+            and bool(self._held & self._alt) == ("Alt" in self.chord)
+        )
 
     def _release(self, key, injected=False):
         if injected or self._listener is None or key not in self._held:

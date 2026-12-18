@@ -1,4 +1,4 @@
-"""Replay scripted desktop actions through Glidepad and skydive-linux."""
+"""Replay scripted desktop actions through JSON and a pinned external parser."""
 
 import argparse
 import hashlib
@@ -27,7 +27,7 @@ def load_parser(path):
         raise ValueError(
             "Unexpected parser digest. Check revision and LF line endings."
         )
-    name = "_skydive_comparison_dsl"
+    name = "_comparison_dsl"
     module = types.ModuleType(name)
     sys.modules[name] = module
     exec(compile(source, str(path), "exec"), module.__dict__)
@@ -108,7 +108,7 @@ def replay(task, seed, actions, decode):
 
 
 def compare(dsl, seeds):
-    paths = {"glidepad": json_step, "skydive-linux": lambda a: dsl_step(a, dsl)}
+    paths = {"glidepad": json_step, "external-parser": lambda a: dsl_step(a, dsl)}
     rows = []
     for seed in range(seeds):
         for task in TASKS:
@@ -131,7 +131,7 @@ def compare(dsl, seeds):
         }
     return {
         "scope": "Action replay with the same scripted OCR decisions, no live agent",
-        "skydive-linux": REVISION,
+        "external-parser": REVISION,
         "python": platform.python_version(),
         "pillow": PIL.__version__,
         "ocr": subprocess.check_output(

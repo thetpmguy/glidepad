@@ -76,6 +76,18 @@ class ShortcutTests(unittest.TestCase):
         self.toggle.assert_not_called()
         self.cancel.assert_not_called()
 
+    def test_control_space_rejects_additional_modifiers(self):
+        shortcut = Shortcut.start(self.toggle, self.cancel, "Ctrl+Space")
+        self.addCleanup(shortcut.close)
+        keys = shortcut._listener
+        for shift in (False, True):
+            chord = [Key.ctrl, Key.space] + ([Key.shift] if shift else [])
+            for key in chord:
+                keys.press(key)
+            for key in reversed(chord):
+                keys.release(key)
+        self.toggle.assert_called_once_with()
+
     def test_escape_cancels_immediately_and_disarms_pending_toggle(self):
         listener = self.listen()
         chord = (Key.shift, Key.ctrl, Key.space)

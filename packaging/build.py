@@ -130,7 +130,7 @@ def linux(icon):
             """[Desktop Entry]
 Type=Application
 Name=Glidepad
-Comment=Review desktop actions suggested by your model
+Comment=Use your computer by voice or typing
 Exec=/opt/glidepad/Glidepad
 Icon=glidepad
 Terminal=false

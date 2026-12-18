@@ -3,12 +3,25 @@ import json
 import unittest
 from unittest.mock import patch
 
-from glidepad.labels import resolve
-from glidepad.core import Planner
 from PIL import Image
+
+from glidepad.core import Planner
+from glidepad.labels import resolve
 
 
 class Labels(unittest.TestCase):
+    def test_clarification_is_shown_before_proposed_actions(self):
+        question = "Which of the two files?"
+        for prefix in ("", "CLICK Edit\n"):
+            self.assertEqual(
+                resolve(prefix + "ASK " + question, [["Edit", 2, 3]], []),
+                {"op": "ask", "text": question},
+            )
+        for invalid in ("a" * 301, "secret\x00"):
+            result = resolve("ASK " + invalid, [], [])
+            self.assertEqual(result["op"], "ask")
+            self.assertNotIn(invalid, result["text"])
+
     def test_label_must_be_unique(self):
         for words in ([], [["Edit", 1, 1], ["edit", 2, 2]], [["Editor", 1, 2]]):
             self.assertEqual(resolve("CLICK Edit", words, [])["op"], "ask")

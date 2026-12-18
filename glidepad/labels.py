@@ -46,6 +46,9 @@ def resolve(instructions, words, history):
         value = value.strip()
         if not value or verb not in ("CLICK", "TYPE", "SCROLL", "KEY", "ASK"):
             return ask("Could not interpret the plan. Please rephrase.")
+        if verb == "ASK" and len(value) <= 300 and value.isprintable():
+            # A clarification takes priority over any proposed inputs.
+            return ask(value)
         if verb == "CLICK":
             parsed.append({"op": "click", "label": value})
         elif verb == "TYPE":

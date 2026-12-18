@@ -63,6 +63,7 @@ jobs:
           dpkg-deb --info dist/*.deb
           dpkg-deb --extract dist/*.deb "$RUNNER_TEMP/glidepad-test"
           "$RUNNER_TEMP/glidepad-test/opt/glidepad/Glidepad" --self-test
+          xvfb-run -a "$RUNNER_TEMP/glidepad-test/opt/glidepad/Glidepad" --test-bar
           xvfb-run -a "$RUNNER_TEMP/glidepad-test/opt/glidepad/Glidepad" --test-practice
       - name: Test mounted macOS app
         if: runner.os == 'macOS'
@@ -71,6 +72,7 @@ jobs:
           hdiutil attach dist/*.dmg -readonly -mountpoint "$mount" -nobrowse
           trap 'hdiutil detach "$mount"' EXIT
           "$mount/Glidepad.app/Contents/MacOS/Glidepad" --self-test
+          "$mount/Glidepad.app/Contents/MacOS/Glidepad" --test-bar
           "$mount/Glidepad.app/Contents/MacOS/Glidepad" --test-practice
       - name: Test Windows installation and app
         if: runner.os == 'Windows'
@@ -81,7 +83,7 @@ jobs:
           installer, = pathlib.Path("dist").glob("*.exe")
           subprocess.run([installer, "/VERYSILENT", "/SUPPRESSMSGBOXES",
                           "/NORESTART", f"/DIR={target}"], check=True, timeout=180)
-          for mode in ("--self-test", "--test-practice"):
+          for mode in ("--self-test", "--test-bar", "--test-practice"):
               subprocess.run([target / "Glidepad.exe", mode], check=True, timeout=120)
       - uses: actions/upload-artifact@v4
         with:

@@ -1,116 +1,105 @@
 # Glidepad
 
-A desktop assistant you can steer by voice. Choose **Hands-free**, focus a supported editor and press **Ctrl+Shift+Space**. Say “Please type hello world”, pause, then “Click File”. Stay in your document and say “stop” when you finish. For other tasks you can connect your own model and review each action. This is an independent, MIT-licensed prototype inspired by OpenAI Skydive.
+**Control your desktop by voice or typing.** Ask “Point to File” to see where a menu is, then “Click it” to open it. A floating command bar stays over the app you're using. Basic commands run locally. Connect a model or a trusted program for more complex tasks.
 
-[Download installers](https://github.com/thetpmguy/glidepad/releases) · [Watch the 29-second Linux demo](docs/Glidepad-Hands-Free-Linux.mp4) · [Build from source](#run-from-source) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
+[Download installers](https://github.com/thetpmguy/glidepad/releases) · [Watch the Linux test](docs/Glidepad-Desktop-Linux.mp4) · [Build from source](#run-from-source) · [Adapter guide](docs/streaming.md) · [Benchmarks](benchmarks/README.md) · [MIT license](LICENSE)
 
-![Practice task with the proposed click circled](preview.png)
+![Glidepad pointing at the File menu in Mousepad on Linux](preview.png)
 
-## Try it
+## Get started
 
-Open [Releases](https://github.com/thetpmguy/glidepad/releases), expand **Assets**, and choose your platform. The installers include Python and the voice libraries.
+Open [Releases](https://github.com/thetpmguy/glidepad/releases) and choose the **0.5.0** preview or newer. Unfold **Assets**. Earlier versions use a different window.
 
-| Platform | Download | Open |
+| Computer | File | Setup |
 | --- | --- | --- |
-| Windows x64 | `.exe` | Run the installer and launch Glidepad from Start. |
-| Apple silicon Mac | `.dmg` | Drag Glidepad to Applications. |
-| Ubuntu or Debian x64 | `.deb` | Open in the software installer. Use X11 for desktop control. |
+| Apple silicon Mac | `.dmg` | Drag Glidepad to Applications. In System Settings → Privacy & Security, allow Screen Recording, Accessibility, Input Monitoring and, for voice, Microphone when prompted. Reopen after changes. |
+| Windows x64 | `.exe` | Run the installer and launch from Start. |
+| Debian or Ubuntu x64 | `.deb` | Use the software installer. Choose X11 and install `mousepad at-spi2-core tesseract-ocr` for the examples. |
 
-These preview builds are unsigned on Windows and ad hoc signed without notarization on macOS. If your OS blocks installation, try the source version. [Build and verification details](packaging/README.md).
+The Windows build is unsigned. The Mac build is ad hoc signed without notarization. Your operating system may block a preview installer. [Build and verification details](packaging/README.md).
 
-Choose **Try example**, then **Approve once** for each of the two checkboxes. Practice uses a scripted picture. With voice stop off it requires no key, screenshot, microphone or mouse control.
+1. Open a disposable document. Launch Glidepad and select **Enable**. Close private windows before making requests. Use a single display.
+2. Click the **Control computer** field at the top of your screen. Type **Point to File** and press Return. Hover over an annotation to dismiss it, or type **Clear the pointer**.
+3. Try **Type hello world**. Check the destination and select **Approve once**. Focus returns to the document. To change a pending step, start typing another request in the bar or speak again.
+4. Select the **microphone** to speak. First use downloads a local speech model. Wait for **Listening**, speak one command in English and pause. A draft can appear while you speak. Short verified menu hints may appear early. Desktop input waits for the complete command.
+5. To end a task, click the square **Stop** button, say **Stop**, or tap Escape twice within a second. Stop closes the mic and clears conversation context. It cannot undo prior input or recall a request already sent.
+
+### Controls
+
+| Control | Effect |
+| --- | --- |
+| Ctrl+Space | Hide the bar or bring it back to type in the current app. Use Control on Mac. |
+| Mic or Command+D on Mac, Ctrl+D elsewhere | Switch voice on or off while the field has focus |
+| Drag the bar | Dock at the top left, center or right |
+| Hover and select **×** | Hide the bar and cancel active work. The app keeps running. |
+| Hover and select **…** or right-click | Open the menu for settings, a new conversation or quitting |
+| Escape while editing | Clear the current draft |
+
+If a shortcut conflicts with another app, choose an alternative in **Settings**. Global shortcuts can also reach the focused app. Settings, keys and conversation history are held in memory for this launch.
+
+### Commands to try
+
+| Request | Result |
+| --- | --- |
+| “Point to File” | Mark the menu using the editor's native coordinates or a unique visible label |
+| “Make the background green” | Recolor a visible annotation |
+| “Click it” | Find the last locally marked label again and preview a click |
+| “Highlight Save As” | Outline a unique matching label using local OCR |
+| “Please type hello world” | Insert text in the active document |
+| “Select all” or “Undo” | Review an editing shortcut |
+| “Press Enter” | Wait for on-screen approval |
+| “Stop” | Discard pending input, stop listening and leave the bar available |
+
+Install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) on PATH for visual label matching outside supported menus. OCR can miss controls or misread text. A missing or ambiguous match can go to a connected planner under your selected sharing mode.
 
 ### Hands-free
 
-The [Linux demo](docs/Glidepad-Hands-Free-Linux.mp4) uses synthetic speech to type in Mousepad, open and close the File menu, and cancel a pending Enter key press.
+For direct editor commands, open **… → Settings**. Enable **Allow desktop input** and **Hands-free**, then **Save**. To only receive guidance, switch off **Allow desktop input**. Action speed controls the pace of clicks, drags and typing. Choose Deliberate, Balanced or Fast.
 
-1. Choose **Hands-free** on the main screen. Read the prompt and enable it. No model server or API key is needed. The first setup downloads Whisper base. If prompted to install voice packages, choose Hands-free again after installation.
-2. Open a blank document in a supported editor. Put the cursor in the document and release **Ctrl+Shift+Space**. Use Control on Mac. The microphone is on only during a session.
-3. Say one command in English, then pause until the small banner says **Listening** again. Try the following in order.
+Hands-free allows short single-line text, cursor movement and some named menus in a verified document. Use Mousepad on Linux X11 with AT-SPI and X-Resource, Apple TextEdit, or classic System32 Notepad. Windows menu clicks need 100% display scaling. Modern Windows Notepad is unsupported for automatic typing. **Scroll up** and **Scroll down** operate under the pointer across apps. Enter, hotkeys, OCR clicks and all model actions still need manual approval. Speech cannot approve a step.
 
-| Say | Result |
+Microphone sessions end after two minutes. Nearby voices can trigger actions. Dictation can mishear words and strip final punctuation. Focus checks, pointer checks and screen comparisons can miss changes. Review proposals carefully. Keep sensitive accounts, terminals, payments, credentials and private data out of tasks. If you change documents or windows, stop and begin a new request.
+
+## Connect a model
+
+Open **… → Settings → Provider**. Choose Ollama, llama.cpp, OpenRouter or **Custom**. Custom accepts a Chat Completions base URL including its API version, a model name and optionally a key. Use HTTPS for remote endpoints. The model must follow the [JSON action instructions](glidepad/core.py). For Ollama, install [Ollama](https://ollama.com/) and run `ollama pull gemma3:4b` first.
+
+| Mode | Data sent to the model |
 | --- | --- |
-| “Please type hello world” | Inserts the words directly at the cursor |
-| “Move left” | Moves the cursor left |
-| “Click File” | Opens the editor’s File menu |
-| “Close menu” | Dismisses the menu |
-| “Press Enter” | Shows a preview and waits for **Approve once** |
-| “Stop” | Cancels any pending input and turns off the microphone |
+| Local commands only | No model requests. Dictation runs locally after setup. |
+| Screen image | Request, screenshot, instructions, recent model turns and previous actions |
+| Screen text | Request, local OCR words and coordinates, instructions, recent model turns and previous actions |
+| Task only | Request and a fixed prompt. Local OCR matches single-word targets. |
 
-**Where it works** — Mousepad on Linux X11 with AT-SPI and X-Resource, Apple TextEdit on macOS, and classic System32 Notepad on Windows. Use one display. Modern Windows Notepad is unsupported for automatic input. Windows menu clicks require 100% scaling. Menu names must match the English titles. On Debian or Ubuntu you can install `mousepad at-spi2-core`. On macOS allow Microphone, Accessibility, Screen Recording and Input Monitoring if requested. Start a new session after changing documents.
+The last two modes require Tesseract. Task only cannot inspect the outcome, use conversation history or reliably identify the focused field. [Local model setup](benchmarks/local-model.md).
 
-**What runs automatically** — Short single-line dictation (up to 120 characters), movement keys, and named menu titles are limited to verified editors. Glidepad checks the focused app and document before input and between characters. It avoids automatically replacing selected text. An explicit “scroll up” or “scroll down” still works under the pointer across apps. These direct commands use local speech recognition and desktop checks. Screen comparisons can miss small changes. Dictation can mishear words or drop sentence punctuation. Use a disposable document and keep private data out of voice tasks.
+The model can answer, ask a question, point, highlight, leave a note or propose an action. Follow up in the same window by voice or text. A correction cancels the prior proposal. Up to six recent model turns can accompany your next request. Each approved input is followed by a fresh observation, with up to 12 inputs per task. Verify the actual result even if the model reports success. External services may retain data.
 
-**When Glidepad asks** — Tab, Enter, Backspace, longer text, numbers and some sensitive phrases go to review. If a destination cannot be verified, Glidepad requests review or skips the command. With a connected model, other tasks can share the request and selected screen context. Every model action needs **Approve once**, even in Hands-free. A voice command cannot approve one. With no model, unsupported requests do nothing. To review every click and keystroke, use **Live voice** with Hands-free off.
+## Run from source
 
-**How to stop** — Say “stop”, press Escape, repeat the shortcut or click Stop. Hands-free listens for up to two minutes, with 25 seconds of idle time between commands. A new utterance interrupts a pending action. Nearby speech can activate commands. Stopping cannot undo an input already sent.
+Install Python 3.11 or 3.12 with Tk. Unzip the project and open **Start.bat** on Windows or **Start.command** on Mac. On Linux run `sh Start.command` with Python Tk, venv, X11 and libportaudio2 available. On macOS, grant the terminal permissions if prompted. The launcher creates a project environment. Accept the optional voice package download when using the mic.
 
-### Run from source
+For manual installation from the repository root, activate a virtual environment and run
 
-1. Install Python 3.11 or 3.12 from [python.org](https://www.python.org/downloads/) with Tk. Unzip the project.
-2. Open **Start.bat** on Windows or **Start.command** on macOS. Linux users can run `sh Start.command` with Python Tk, venv, and X11 installed. The first launch downloads dependencies into a private environment in the project folder. On macOS, if Finder blocks the unsigned script, review it and run `sh Start.command` in the project directory.
+```sh
+python -m pip install -e ".[voice,mcp]"
+python -m glidepad
+```
 
-## Use your own screen
+Use `python -m glidepad --practice` to open the earlier guided checklist and practice window. The [older Linux demo](docs/Glidepad-Hands-Free-Linux.mp4) shows that interface.
 
-Choose **Connect model**. For Ollama, install [Ollama](https://ollama.com/) and run `ollama pull gemma3:4b` first. For OpenAI or OpenRouter enter your API key. **Custom** accepts a Chat Completions base URL including its API version and a model name. The model must follow the JSON action instructions. Under **What the model sees**, choose how to share information.
+### Integrate a harness
 
-| Mode | Shared with the model | Best for |
-| --- | --- | --- |
-| Screen image | Task, screen image and prior steps | Visual controls and icons |
-| Screen text | Task, OCR words, coordinates and prior steps | Text-only models |
-| Task only | Your instruction and a fixed prompt | Explicit commands such as “Open Budget and click Print” |
+* **Streaming** — run `python -m glidepad --stream-adapter python examples/stream_adapter.py` for a local connection test. A trusted program can receive live screen frames and speech samples before the final transcript, including speech that becomes a local command. This opt-in path requires a separate program implementing the [stream protocol](docs/streaming.md).
+* **Per step** — run `python -m glidepad --adapter python examples/adapter.py`. Each step passes a JSON document on stdin with protocol, instructions, task, model, previous actions, size and base64 PNG. Optional fields include context and preferences. Print one valid action to stdout within 60 seconds.
+* **MCP** — register the absolute path to the installed `glidepad-mcp` executable as a local stdio server. Approve `observe` for a screenshot, then review `act` for a single input using the returned token. Tokens expire after 90 seconds and are consumed on the first attempt. This separate bridge uses the original action set.
 
-The last two modes require [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) on PATH. OCR can miss icons or expose private text in screen text mode. **Task only** uses OCR locally to match unique, single-word labels. It asks for help when a label is missing or ambiguous. It cannot verify the outcome or see which field has focus. Review each action. The **llama.cpp (local)** preset selects this mode. [Local model setup](benchmarks/local-model.md).
+Adapters run with your account permissions. Only use programs you trust. The included streaming example demonstrates transport and annotations. Model performance depends on your chosen implementation.
 
-Choose **Use desktop**. Open a disposable test document, type “Click the File menu”, then **Start**. Focus the target window within three seconds. Each approved action sends one input, waits briefly and checks the screen again. Stop or Escape in the Glidepad window cancels further suggestions. Each run ends after at most 12 inputs. Model completion messages are self-reported. If it asks a question, edit your instruction and start again.
+## Development and validation
 
-Use one monitor. macOS needs Screen Recording and Accessibility permissions. Windows and macOS are experimental. Linux desktop control requires X11. Screen scaling, animated windows, focus changes and keyboard layouts can affect input.
+Run `python -m unittest discover -s tests` in the environment above. For GUI and input tests use **only a disposable X server** with `GLIDEPAD_ISOLATED=1 xvfb-run -a python -m unittest discover -s tests`. These tests send real input. Installer checks include `--self-test`, `--test-bar` and `--test-practice`. [Desktop test procedure](docs/validation.md).
 
-### Live voice
+[Run the benchmark](benchmarks/README.md) to compare saved state across simulated tasks. The [historical local model evaluation](benchmarks/local-model.md) completed 6/8 in Task only mode and 1/8 in screen text mode on the initial layouts. These results describe a small exploratory simulation. The [decoder replay](comparison/README.md) measures command decoding separately.
 
-1. Choose **Connect model**, select the model and sharing mode, then **Use desktop**. Enable **Live voice**. The first setup downloads Whisper base with the microphone off. If you started from source, accept the optional voice packages and enable Live voice again once installed.
-2. On a Mac, open **System Settings → Privacy & Security**. Allow Microphone, Accessibility, Screen Recording and, if requested, Input Monitoring for Glidepad. For a source launch, check the permissions for your terminal. Reopen the app after permission changes.
-3. Focus a disposable document or a long page. Press and release **Control + Shift + Space** together. Use the Control key on Mac. When “Listening” appears, say “Scroll down” and pause. You can also choose **Talk** and focus the target app.
-4. Try “Click File” in a text editor. Glidepad starts planning when you pause for about 0.7 seconds. Check the preview, then choose **Approve once**. To change the task instead, say a complete replacement like “Click Edit”. New speech interrupts the pending step before transcription finishes.
-5. Say “stop”, press **Escape**, repeat the shortcut, or select **Stop** to end the session. Press the shortcut again to start another. Uncheck **Live voice** to turn off the global shortcut and return to draft dictation.
-
-An explicit standalone “scroll up” or “scroll down” runs locally under the pointer. The app checks the screen and sends one scroll without model access or a confirmation click. With Hands-free off, clicks, typing and key presses require approval. **All model suggestions require on-screen approval in either mode.** Voice cannot approve a step. Mac sessions also check the foreground app before sharing the screen or sending input.
-
-Whisper transcribes on your device. Glidepad keeps audio in memory and sends the transcript and your selected screen context to the configured model for planning. A correction is a new task with a fresh screen and no previous action history. Background speech can interrupt a task or start a replacement. Keep private windows closed and avoid sensitive requests. The shortcut also reaches the focused app.
-
-The microphone runs only during a session, including while a proposal awaits review. With Hands-free off, listening ends after 12 seconds without an initial command, a 30-second utterance, two minutes in total, a microphone failure, or the end of a task. Stop cannot undo inputs or recall a request already sent to a provider.
-
-### Stop when you speak
-
-Check **Stop when I speak** before starting. Try it with the practice checklist first. When the red target appears, say “stop” or any short phrase. The pending step disappears. You can edit your request and start again.
-
-Glidepad checks 20 ms audio frames locally and stops after six consecutive frames classified as speech. It listens only during the task, including approval and the hidden countdown. Background voices or noise can trigger it. The detector does not transcribe or save audio. Uncheck the option to stop using the microphone between dictations. A lost audio stream stops the task too. Already issued input can take effect and a request already in progress may still reach the provider. The separate MCP server uses its own manual approvals.
-
-### Speak instead of typing
-
-Select **Speak** in desktop mode and accept the optional download when using the launchers. For manual setup run `.venv/bin/python -m pip install ".[voice]"` in this folder (Windows uses `.venv\Scripts\python.exe`). Linux also needs PortAudio, usually libportaudio2. Restart, connect a model, click **Speak**, then **Finish**. Check the transcript before starting. Audio capture stops after 30 seconds. Whisper base downloads on first use and transcribes on your machine.
-
-### Harness support
-
-* **MCP** — install `.[mcp]` the same way. Register the absolute path to `.venv/bin/glidepad-mcp` (Windows `.venv\Scripts\glidepad-mcp.exe`) as a local stdio server. The harness calls `observe` to request a screenshot, then `act` with the returned token and one action. Both require separate local approval. A token expires after 90 seconds and is consumed on the first attempt.
-* **Bring your own program** — run `.venv/bin/python -m glidepad --adapter .venv/bin/python examples/adapter.py` for a local connectivity check. Replace the command after --adapter with your trusted executable and its arguments. Per step it receives one JSON document on stdin with protocol, instructions, task, model, previous actions, size and base64 PNG in png. It has 60 seconds to print one action to stdout. See [the action schema](glidepad/core.py). This lets you wrap other model APIs or agent frameworks.
-
-## Trust and limitations
-
-Choosing Start or starting a Live voice session authorizes the data sharing described above until the run ends. Command adapters receive your screenshot, task and previous actions. Close private windows first. The app keeps keys in memory. External providers and harnesses may retain data. Adapter executables run with your user permissions. Only use trusted ones.
-
-Review each step carefully. The screen comparison can miss small changes and cannot guarantee focus. Typing, clicking and pressing Enter can have lasting consequences. Stop cannot undo an approved input or recall a request. Avoid sensitive accounts, terminals, credentials and payments. Live voice and voice stop are off by default. Hands-free is also off by default. Only the local commands described above can skip review.
-
-## How well does it work?
-
-[Run the benchmark](benchmarks/README.md) with a model endpoint or your own harness. It checks actual saved state across four tasks on two layouts. It counts false completion claims, unsafe actions and wrong changes.
-
-In a [local Qwen2.5-1.5B-Instruct Q4_K_M test](benchmarks/local-model.md), **Task only completed 6/8** simulated tasks. Screen text completed 1/8. We developed the label approach after viewing the first results, so this is an exploratory comparison on a narrow task set. Both draft tasks needed help in label mode.
-
-The task-specific OCR control completed 8/8 simulated tasks. The control that always claimed success scored 0/8. [Replaying the same 28 scripted actions](comparison/README.md) through Glidepad and skydive-linux gave both command decoders 8/8. That comparison isolates command handling. It does not measure model quality or live desktop performance.
-
-## Development
-
-Install with `python -m pip install -e ".[mcp]"` in a virtual environment. Run `python -m unittest discover -s tests`. Run desktop tests only on a disposable X server with `GLIDEPAD_ISOLATED=1 xvfb-run -a python -m unittest discover -s tests`. These tests send real input. CI covers simulated provider replies, MCP stdio, action checks, practice and X11 mouse input. Live provider accuracy and microphone quality need separate evaluation.
-
-Contributions are welcome. Include a reproducible example, OS, model and a regression test. Keep private screenshots and keys out of reports.
+Contributions are welcome. Include the OS, model, reproducible steps and a regression test. Keep screenshots of private data and credentials out of reports.

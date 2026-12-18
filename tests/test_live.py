@@ -11,12 +11,41 @@ from unittest.mock import Mock, patch
 from PIL import Image
 
 from glidepad.__main__ import App
-from glidepad.live import LiveMic, Shortcut, Target, scroll_request
+from glidepad.live import LiveMic, Shortcut, Target, is_literal, is_stop, scroll_request
 
 CLICK = {"op": "click", "x": 40, "y": 50}
 
 
-class ScrollTests(unittest.TestCase):
+class CommandTests(unittest.TestCase):
+    def test_only_explicit_stops(self):
+        for command in (
+            "Stop!",
+            "Stop. Stop.",
+            "Please, stop listening.",
+            "STOP—stop... Please cancel!",
+            "Stop now, stop please.",
+            "Never mind. Cancel the task.",
+            "Glidepad stop.",
+        ):
+            self.assertTrue(is_stop(command), command)
+        for command in (
+            "",
+            "...",
+            "please",
+            "type stop",
+            "don't stop",
+            "click the stop button",
+            "stopwatch",
+            "stop then send",
+        ):
+            self.assertFalse(is_stop(command), command)
+
+    def test_literal_prefix_even_when_incomplete(self):
+        for text in ("Type", "Please, write.", "INSERT " + "x" * 301):
+            self.assertTrue(is_literal(text))
+        for text in ("Typewriter", "Go to Insert", "Use write mode"):
+            self.assertFalse(is_literal(text))
+
     def test_exact_requests_only(self):
         self.assertEqual(scroll_request("Please scroll up.")["dy"], 3)
         self.assertEqual(scroll_request("Scroll DOWN!")["dy"], -3)
@@ -299,6 +328,19 @@ class Flow(unittest.TestCase):
         self.assertFalse(self.app.live)
         self.assertEqual(self.app.go["text"], "Try example")
         self.assertFalse(self.talk.enabled.get())
+
+    def test_incomplete_and_oversized_dictation_stay_local(self):
+        self.automatic()
+        for command in ("Please type.", "Write " + "x" * 301, "Insert " + "y" * 301):
+            self.talk.recognized(command)
+            self.assertIn("1–300", self.talk.message["text"])
+            self.assertIs(self.talk.mic, self.mic)
+        self.talk.recognized("Stop. Stop!")
+        self.assertIsNone(self.talk.mic)
+        self.assertIn("Stopped by voice", self.app.status["text"])
+        self.app.desktop.capture.assert_not_called()
+        self.app.desktop.commit.assert_not_called()
+        self.app.planner.step.assert_not_called()
 
     def test_non_local_model_step_always_needs_approval(self):
         self.automatic()

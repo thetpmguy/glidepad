@@ -2,6 +2,41 @@
 
 import os
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Window:
+    pid: int
+    handle: int
+    started: int
+
+
+@dataclass(frozen=True)
+class _WindowTarget:
+    """Restore the original window only from a Glidepad panel.
+
+    Never raise a window over a different app. Activation is asynchronous,
+    so capture and input must separately check is_current().
+    """
+
+    window: Window
+    foreground: Callable[[], Window | None]
+    activate: Callable[[Window], bool]
+
+    def is_current(self) -> bool:
+        return self.foreground() == self.window
+
+    def restore(self) -> bool:
+        current = self.foreground()
+        if current == self.window:
+            return True
+        return (
+            current is not None
+            and current.pid == os.getpid()
+            and self.activate(self.window)
+        )
 
 
 def _frontmost():
@@ -23,12 +58,34 @@ class Target:
         # Keep NSRunningApplication itself. A PID can be reused after an exit.
         self._app = app
 
+    @staticmethod
+    def focus_panel(widget):
+        """Give an explicitly selected field keyboard focus, including on X11."""
+        if sys.platform.startswith("linux"):
+            from .linux_target import focus_panel
+
+            focus_panel(widget.winfo_toplevel().winfo_id())
+        widget.focus_force()
+
     @classmethod
-    def remember(cls) -> "Target | None":
-        if sys.platform != "darwin":
+    def remember(cls) -> "Target | _WindowTarget | None":
+        if sys.platform == "darwin":
+            app, pid = _frontmost()
+            return None if pid == os.getpid() else cls(app)
+        if sys.platform.startswith("linux"):
+            from .linux_target import activate, foreground
+        elif sys.platform == "win32":
+            from .windows_target import activate, foreground
+        else:
             return None
-        app, pid = _frontmost()
-        return None if pid == os.getpid() else cls(app)
+        window = foreground()
+        if window is None:
+            raise ValueError("Focus the app you want to use and try again.")
+        return (
+            None
+            if window.pid == os.getpid()
+            else _WindowTarget(window, foreground, activate)
+        )
 
     def is_current(self) -> bool:
         return self._check(restore=False)

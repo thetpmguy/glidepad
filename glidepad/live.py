@@ -21,22 +21,42 @@ CANCEL = {
     "nevermind",
     "stop listening",
     "stop now",
-    "stop please",
     "stop it",
     "stop that",
-    "please cancel",
     "cancel the task",
-    "please stop",
     "cancel that",
     "abort",
     "stop glidepad",
     "glidepad stop",
 }
+STOP_COMMAND = re.compile(
+    r"(?:please )?(?:"
+    + "|".join(sorted(CANCEL, key=len, reverse=True))
+    + r")(?: please)?(?: |$)"
+)
 APPROVAL = {"approve", "approve once", "yes", "continue", "go ahead", "confirm"}
 
 
 def phrase(text):
     return " ".join(text.casefold().split()).strip(" .!?,…")
+
+
+def is_stop(text):
+    """Accept repeated stop commands, never a stop word inside dictation."""
+    words = re.sub(r"[\s.,!?;:…–—-]+", " ", text.casefold()).strip()
+    position = 0
+    while match := STOP_COMMAND.match(words, position):
+        position = match.end()
+    return position > 0 and position == len(words)
+
+
+def is_literal(text):
+    """Detect the dictation prefix even when the local parser rejects the text."""
+    return bool(
+        re.match(
+            r"(?:please[\s,!.]+)?(?:type|write|insert)\b", text.lstrip(), re.IGNORECASE
+        )
+    )
 
 
 def scroll_request(text):
@@ -312,7 +332,7 @@ class LiveVoice:
         self.hide()
         if self.target is None:
             self.target = Target.remember()
-        if sys.platform == "darwin" and self.target is None:
+        if self.target is None:
             raise ValueError(f"Focus the target app and press {CHORD} to try again.")
         if self.target and not self.target.restore():
             raise ValueError("Active app changed. Focus the target and try again.")
@@ -388,7 +408,7 @@ class LiveVoice:
         if not text or not phrase(text):
             app.reset("No speech detected. Try again.")
             return
-        if phrase(text).replace(",", "") in CANCEL:
+        if is_stop(text):
             app.reset("Stopped by voice. Previous inputs cannot be undone.")
             return
         if phrase(text) in APPROVAL:
@@ -398,6 +418,9 @@ class LiveVoice:
             action = scroll_request(text) or hands_free.request(text)
             if action:
                 self._local(text, action)
+                return
+            if is_literal(text):
+                self.listen_again("Say a single line of 1–300 characters")
                 return
             if app.planner is None:
                 self.listen_again("Try “Click File” or “Type hello”")

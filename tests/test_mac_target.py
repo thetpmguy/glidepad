@@ -38,7 +38,7 @@ class TestMacTarget(unittest.TestCase):
 
     def test_no_target_on_other_systems_or_in_glidepad(self):
         with (
-            patch.object(sys, "platform", "linux"),
+            patch.object(sys, "platform", "unsupported"),
             patch.dict(sys.modules, AppKit=None),
         ):
             self.assertIsNone(Target.remember())

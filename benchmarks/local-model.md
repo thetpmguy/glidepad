@@ -47,6 +47,6 @@ For Task only, keep the same server settings and run the integrated adapter on s
 NO_PROXY=127.0.0.1 python3 -m benchmarks --config benchmarks/labels-local.json --seeds 6 --output labels-run.json
 ```
 
-To try this setup in the app, select **Connect model → llama.cpp (local)** after starting the server. The preset selects Task only mode and the matching endpoint. Tesseract must be on the app's PATH. Use a disposable document and a simple request with explicit labels.
+To try this setup in the app, select **Settings → Provider → llama.cpp (local)** after starting the server. The preset selects Task only mode and the matching endpoint. Tesseract must be on the app's PATH. Use a disposable document and a simple request with explicit labels.
 
 The suite counts all trials, including errors and limits. Local OCR, CPU and model builds can affect results. An adapter returning malformed output makes the process exit nonzero after writing the report. No statistical comparison is justified by eight trials.

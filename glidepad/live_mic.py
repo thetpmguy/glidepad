@@ -11,6 +11,20 @@ ONSET = 100 // FRAME_MS
 PREROLL = 200 // FRAME_MS
 SILENCE = 700 // FRAME_MS
 LIMIT = 30_000 // FRAME_MS
+PARTIAL_START = 800 // FRAME_MS
+PARTIAL_STEP = 700 // FRAME_MS
+
+
+def _pcm(frames):
+    """Both previews and final utterances use signed little-endian PCM."""
+    pcm = b"".join(frames)
+    if sys.byteorder == "big":
+        from array import array
+
+        samples = array("h", pcm)
+        samples.byteswap()
+        pcm = samples.tobytes()
+    return pcm
 
 
 class LiveMic:
@@ -31,6 +45,41 @@ class LiveMic:
         self._recent = deque(maxlen=PREROLL + ONSET)
         self._audio = []
         self._prefix = self._voiced = self._quiet = 0
+        self._streaming = False
+        self._consented = 0
+        self._pending = None
+
+    @property
+    def streaming(self):
+        return self._streaming
+
+    @streaming.setter
+    def streaming(self, enabled):
+        """Opt in before speech onset. Disabling drops all undelivered frames."""
+        with self._lock:
+            if self._failed or self._closed or self._streaming == bool(enabled):
+                return
+            self._streaming = bool(enabled)
+            self._consented = 0
+            self._pending = None
+
+    def drain(self, epoch):
+        """Take new PCM16LE bytes for this utterance, including its final pause.
+
+        At most one utterance (pre-roll + LIMIT + SILENCE) is retained. Draining
+        leaves preview audio and the final recognition event intact.
+        """
+        if self.interrupted(epoch):
+            return b""
+        with self._lock:
+            if epoch != self.epoch or not self._pending:
+                return b""
+            frames, self._pending = self._pending, []
+        pcm = _pcm(frames)
+        with self._lock:
+            if epoch != self.epoch or self._pending is None:
+                return b""
+        return pcm
 
     @classmethod
     def start(cls):
@@ -69,6 +118,8 @@ class LiveMic:
     def _clear(self):
         self._audio.clear()
         self._recent.clear()
+        self._streaming = False
+        self._pending = None
         while True:
             try:
                 self.events.get_nowait()
@@ -98,6 +149,32 @@ class LiveMic:
             if not active:
                 self._lost()
         return self._closed or self._failed or epoch != self.epoch
+
+    def partial(self, epoch, after=0):
+        """Snapshot an unfinished utterance for local preview, never execution.
+
+        Pass the previous sample count as after, resetting to zero on speech
+        onset. A preview never consumes the queued final utterance.
+        """
+        if self.interrupted(epoch):
+            return None
+        with self._lock:
+            n = len(self._audio)
+            if (
+                epoch != self.epoch
+                or self._quiet
+                or n - self._prefix < PARTIAL_START
+                or n >= LIMIT
+                or n * SAMPLES - after < PARTIAL_STEP * SAMPLES
+            ):
+                return None
+            # Copy references only. Join the immutable frames off the audio lock.
+            frames = self._audio.copy()
+        pcm = _pcm(frames)
+        with self._lock:
+            if epoch != self.epoch or not self._audio or self._quiet:
+                return None
+        return n * SAMPLES, pcm
 
     def close(self):
         with self._lock:
@@ -130,12 +207,17 @@ class LiveMic:
                 )
 
     def _segment(self, chunk, voiced):
+        # A pre-roll can straddle the moment the user enabled streaming.
+        if self._streaming and self._consented < self._recent.maxlen:
+            self._consented += 1
         if not self._audio:
             self._recent.append(chunk)
             self._voiced = self._voiced + 1 if voiced else 0
             if self._voiced == ONSET:
                 self.epoch += 1
                 self._audio.extend(self._recent)
+                if self._streaming:
+                    self._pending = self._audio[-self._consented :]
                 self._prefix = len(self._audio) - ONSET
                 self._recent.clear()
                 self._voiced = 0
@@ -143,6 +225,8 @@ class LiveMic:
             return
 
         self._audio.append(chunk)
+        if self._pending is not None:
+            self._pending.append(chunk)
         self._quiet = 0 if voiced else self._quiet + 1
         if voiced and len(self._audio) - self._prefix > LIMIT:
             self._fail("Command exceeded 30 seconds. Try a shorter instruction.")
@@ -153,13 +237,7 @@ class LiveMic:
         # Keep the spoken command intact. Drop trailing silence first, then
         # pre-roll if needed, so even a 30-second command fits the worker.
         start = max(0, len(self._audio) - SILENCE - LIMIT)
-        pcm = b"".join(self._audio[start : start + LIMIT])
-        if sys.byteorder == "big":
-            from array import array
-
-            samples = array("h", pcm)
-            samples.byteswap()
-            pcm = samples.tobytes()
+        pcm = _pcm(self._audio[start : start + LIMIT])
         self._recent.extend(self._audio[-PREROLL:])
         self._quiet = 0
         self._audio.clear()
